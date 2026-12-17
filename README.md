@@ -82,4 +82,4 @@ npm run format        # Prettier 格式化（format:check 检查）
 
 ## 默认账号
 
-- 管理员：`admin` / 密码见 `sql/01_mysql_business.sql`（示例值，上线前必须修改）
+- 管理员：`admin` / `admin123`（初始化脚本中的 BCrypt 示例值，上线前必须修改）

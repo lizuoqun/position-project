@@ -337,9 +337,9 @@ INSERT INTO `sys_role` (`id`, `role_name`, `role_code`, `sort`, `remark`) VALUES
   (1, '超级管理员', 'SUPER_ADMIN', 1, '全部权限, 可查看所有设备'),
   (2, '普通用户',   'USER',        2, '仅可查看/操作自己绑定的设备');
 
--- 7.2 管理员账号 (密码为 123456 的 BCrypt 示例值, 实际部署请替换)
+-- 7.2 管理员账号 (密码为 admin123 的 BCrypt 值, 实际部署请替换)
 INSERT INTO `sys_user` (`id`, `username`, `password_hash`, `nickname`, `status`) VALUES
-  (1, 'admin', '$2a$10$e0MYzXyGpJS7Pd0RVvHwHe1DxyOW8LHSVhL1M6DVo1zEDY7pzZg6', '系统管理员', 1);
+  (1, 'admin', '$2a$10$adPMQ/5kEd/WOA/FMHmRTeMY5CUv5Qbw.eMrAaJfkx0498yBVa/zi', '系统管理员', 1);
 
 INSERT INTO `sys_user_role` (`user_id`, `role_id`) VALUES (1, 1);
 
