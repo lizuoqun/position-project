@@ -115,6 +115,9 @@ interface LoginForm {
 
 interface LoginResponse {
   token: string
+  username?: string
+  nickname?: string
+  avatar?: string
 }
 
 const router = useRouter()
@@ -131,7 +134,13 @@ async function handleLogin() {
   try {
     const res = await request.post<LoginResponse>('/auth/login', form)
     userStore.setToken(res.token)
-    router.push('/')
+    // 后端未返回用户信息时，先用登录账号兜底，避免顶部栏信息为空
+    userStore.setUserInfo({
+      username: res.username || form.username,
+      nickname: res.nickname || res.username || form.username,
+      avatar: res.avatar
+    })
+    router.push('/home')
   } finally {
     loading.value = false
   }

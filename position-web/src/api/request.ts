@@ -35,6 +35,7 @@ request.interceptors.response.use(
     if (res.code === 401 || res.code === 401001) {
       ElMessage.warning('账号已在其他设备登录，请重新登录')
       localStorage.removeItem('token')
+      localStorage.removeItem('userInfo')
       router.push('/login')
       return Promise.reject(res)
     }

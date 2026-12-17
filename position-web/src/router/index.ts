@@ -1,25 +1,66 @@
 import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
 
+declare module 'vue-router' {
+  interface RouteMeta {
+    /** 页面标题（浏览器标题、面包屑） */
+    title?: string
+    /** 菜单图标（Element Plus 图标组件名） */
+    icon?: string
+    /** 是否公开页面（无需登录） */
+    public?: boolean
+    /** 内容区是否去掉内边距（地图、大屏等页面） */
+    fullBleed?: boolean
+  }
+}
+
 const routes: RouteRecordRaw[] = [
   {
     path: '/login',
     name: 'Login',
-    component: () => import('@/views/Login.vue'),
+    component: () => import('@/views/login/index.vue'),
     meta: { title: '登录', public: true }
   },
   {
     path: '/',
     name: 'Layout',
-    component: () => import('@/views/Layout.vue'),
-    redirect: '/monitor',
+    component: () => import('@/views/layout/index.vue'),
+    redirect: '/home',
     children: [
+      {
+        path: 'home',
+        name: 'Home',
+        component: () => import('@/views/home/index.vue'),
+        meta: { title: '首页', icon: 'House' }
+      },
       {
         path: 'monitor',
         name: 'Monitor',
-        component: () => import('@/views/Monitor.vue'),
-        meta: { title: '实时监控' }
+        component: () => import('@/views/monitor/index.vue'),
+        meta: { title: '实时监控', icon: 'Location', fullBleed: true }
+      },
+      {
+        path: 'track',
+        name: 'Track',
+        component: () => import('@/views/track/index.vue'),
+        meta: { title: '轨迹回放', icon: 'Route' }
+      },
+      {
+        path: 'device',
+        name: 'Device',
+        component: () => import('@/views/device/index.vue'),
+        meta: { title: '设备管理', icon: 'Cpu' }
+      },
+      {
+        path: 'screen',
+        name: 'Screen',
+        component: () => import('@/views/screen/index.vue'),
+        meta: { title: '数据大屏', icon: 'DataBoard', fullBleed: true }
       }
     ]
+  },
+  {
+    path: '/:pathMatch(.*)*',
+    redirect: '/home'
   }
 ]
 
@@ -33,9 +74,18 @@ router.beforeEach((to, _from, next) => {
   const token = localStorage.getItem('token')
   if (!to.meta.public && !token) {
     next({ name: 'Login' })
+  } else if (to.name === 'Login' && token) {
+    // 已登录时访问登录页，直接进入主页面
+    next({ name: 'Home' })
   } else {
     next()
   }
+})
+
+// 同步浏览器标题
+router.afterEach(to => {
+  const title = to.meta.title
+  document.title = title ? `${title} - 设备位置实时监控平台` : '设备位置实时监控平台'
 })
 
 export default router
