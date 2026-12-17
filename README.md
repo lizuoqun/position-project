@@ -66,6 +66,7 @@ npm run dev
 | 功能库 | Leaflet（天地图）、ECharts（按需引入）、Axios、Dayjs（中文+插件） |
 | 工程化 | ESLint（flat config）+ Prettier + unplugin-auto-import |
 | 自动导入 | Vue / Vue Router / Pinia 常用 API 免手写 import，声明在 `src/auto-imports.d.ts` |
+| 静态资源 | `src/assets/icons`（SVG 图标，`<SvgIcon name="文件名" :size="16" />` 按需加载）、`src/assets/images`（图片，使用 `@assets/images/xxx.png` 引用） |
 
 常用命令：
 

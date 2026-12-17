@@ -24,9 +24,7 @@
         </svg>
 
         <div class="brand-head">
-          <div class="brand-logo">
-            <el-icon :size="22"><MapLocation /></el-icon>
-          </div>
+          <SvgIcon name="logo" :size="40" class="brand-logo" />
           <span class="brand-name">位置监控平台</span>
         </div>
 
@@ -106,6 +104,7 @@
 // ref 由 unplugin-auto-import 自动导入
 import { ElMessage } from 'element-plus'
 import request from '@/api/request'
+import SvgIcon from '@/components/SvgIcon.vue'
 import { useUserStore } from '@/stores/user'
 
 interface LoginForm {
@@ -250,15 +249,7 @@ async function handleLogin() {
   gap: 10px;
 }
 .brand-logo {
-  width: 40px;
-  height: 40px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 11px;
-  color: #fff;
-  background: linear-gradient(135deg, #38bdf8 0%, #2563eb 100%);
-  box-shadow: 0 6px 16px rgba(37, 99, 235, 0.45);
+  filter: drop-shadow(0 6px 16px rgba(37, 99, 235, 0.45));
 }
 .brand-name {
   font-size: 15px;

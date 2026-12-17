@@ -21,7 +21,9 @@ export default defineConfig({
   ],
   resolve: {
     alias: {
-      '@': fileURLToPath(new URL('./src', import.meta.url))
+      '@': fileURLToPath(new URL('./src', import.meta.url)),
+      // 静态资源目录别名，模板/样式中可用 @assets/images/xxx.png 引用
+      '@assets': fileURLToPath(new URL('./src/assets', import.meta.url))
     }
   },
   server: {

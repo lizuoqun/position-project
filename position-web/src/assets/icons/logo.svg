@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none">
+  <defs>
+    <linearGradient id="pos-logo-g" x1="8" y1="6" x2="40" y2="42" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#38BDF8" />
+      <stop offset="1" stop-color="#2563EB" />
+    </linearGradient>
+  </defs>
+  <path
+    d="M24 4C15.72 4 9 10.72 9 19c0 10.5 13.08 23.65 13.64 24.2a1.92 1.92 0 0 0 2.72 0C25.92 42.65 39 29.5 39 19 39 10.72 32.28 4 24 4Z"
+    fill="url(#pos-logo-g)"
+  />
+  <circle cx="24" cy="19" r="6.5" fill="#fff" />
+  <circle cx="24" cy="19" r="2.6" fill="#2563EB" />
+</svg>

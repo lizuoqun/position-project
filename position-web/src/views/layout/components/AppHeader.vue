@@ -14,9 +14,7 @@
       </button>
 
       <div class="brand">
-        <div class="brand-logo">
-          <el-icon :size="20"><MapLocation /></el-icon>
-        </div>
+        <SvgIcon name="logo" :size="34" class="brand-logo" />
         <div class="brand-text">
           <span class="brand-title">设备位置实时监控平台</span>
           <span class="brand-sub">DEVICE POSITION MONITOR</span>
@@ -60,6 +58,7 @@
 
 <script setup lang="ts">
 import { ElMessageBox } from 'element-plus'
+import SvgIcon from '@/components/SvgIcon.vue'
 import { useUserStore } from '@/stores/user'
 
 defineProps<{ collapsed: boolean }>()
@@ -136,16 +135,7 @@ function handleCommand(command: string) {
   border-right: 1px solid #e2e8f0;
 }
 .brand-logo {
-  width: 34px;
-  height: 34px;
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 10px;
-  color: #fff;
-  background: linear-gradient(135deg, #38bdf8 0%, #2563eb 100%);
-  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.35);
+  filter: drop-shadow(0 4px 10px rgba(37, 99, 235, 0.35));
 }
 .brand-text {
   display: flex;
