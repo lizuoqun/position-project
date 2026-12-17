@@ -2,6 +2,8 @@ export interface MenuItem {
   path: string
   title: string
   icon: string
+  /** 子菜单（二级菜单） */
+  children?: MenuItem[]
 }
 
 /**
@@ -14,6 +16,23 @@ export const menuItems: MenuItem[] = [
   { path: '/track', title: '轨迹回放', icon: 'Route' },
   { path: '/device', title: '设备管理', icon: 'Cpu' },
   { path: '/screen', title: '数据大屏', icon: 'DataBoard' },
-  { path: '/login-log', title: '登录日志', icon: 'Tickets' },
-  { path: '/oper-log', title: '操作日志', icon: 'Document' }
+  {
+    path: '/system-log',
+    title: '系统日志',
+    icon: 'Document',
+    children: [
+      { path: '/login-log', title: '登录日志', icon: 'Tickets' },
+      { path: '/oper-log', title: '操作日志', icon: 'Notebook' }
+    ]
+  }
 ]
+
+/** 根据路由路径查找菜单标题链（用于面包屑展示，如 ['系统日志', '登录日志']） */
+export function getMenuTrail(path: string): string[] {
+  for (const item of menuItems) {
+    if (item.path === path) return [item.title]
+    const child = item.children?.find(c => c.path === path)
+    if (child) return [item.title, child.title]
+  }
+  return []
+}

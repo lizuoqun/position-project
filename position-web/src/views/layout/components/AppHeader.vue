@@ -23,8 +23,8 @@
 
       <el-breadcrumb class="breadcrumb" separator="/">
         <el-breadcrumb-item :to="{ path: '/home' }">首页</el-breadcrumb-item>
-        <el-breadcrumb-item v-if="currentTitle && currentTitle !== '首页'">
-          {{ currentTitle }}
+        <el-breadcrumb-item v-for="(title, idx) in trail" :key="idx">
+          {{ title }}
         </el-breadcrumb-item>
       </el-breadcrumb>
     </div>
@@ -60,6 +60,7 @@
 import { ElMessageBox } from 'element-plus'
 import SvgIcon from '@/components/SvgIcon.vue'
 import { useUserStore } from '@/stores/user'
+import { getMenuTrail } from '@/router/menus'
 
 defineProps<{ collapsed: boolean }>()
 const emit = defineEmits<{ toggle: [] }>()
@@ -68,7 +69,12 @@ const route = useRoute()
 const router = useRouter()
 const userStore = useUserStore()
 
-const currentTitle = computed(() => route.meta.title || '')
+// 面包屑标题链：优先取菜单层级（父子菜单），否则回退到路由标题；首页不重复展示
+const trail = computed(() => {
+  const titles = getMenuTrail(route.path)
+  const list = titles.length ? titles : route.meta.title ? [route.meta.title] : []
+  return list.filter(title => title !== '首页')
+})
 const displayName = computed(
   () => userStore.userInfo.nickname || userStore.userInfo.username || '管理员'
 )
