@@ -2,7 +2,7 @@
 # 设备位置上报与实时监控平台 —— 基础设施一键部署
 # 版本: v0.1  日期: 2026-12-17
 # 用法: docker compose up -d   (首次启动会自动建库建桶)
-# 说明: 含 MySQL / Redis / MinIO / Kafka / EMQX / TDengine
+# 说明: 含 MySQL / Redis / SILO(兼容 MinIO 的对象存储) / Kafka / EMQX / TDengine
 #       MySQL 映射到宿主机 3307(避免与本机 3306 冲突), 后端需设置 MYSQL_PORT=3307
 #       也可单独启动部分服务: docker compose up -d redis minio minio-init
 # ============================================================
@@ -51,11 +51,13 @@ services:
       - redis_data:/data
 
   # ----------------------------------------------------------
-  # MinIO —— 对象存储(头像/设备图片/附件)
-  #   9000: API  9001: 管理控制台
+  # 对象存储(S3 协议, 兼容 MinIO API/环境变量) —— 头像/设备图片/附件
+  #   说明: MinIO 官方镜像已从 Docker Hub 下架, 改用兼容替代 SILO(pgsty/silo),
+  #         环境变量 MINIO_ROOT_*、端口 9000/9001、S3 接口均与 MinIO 一致
+  #   9000: S3 API  9001: 管理控制台
   # ----------------------------------------------------------
   minio:
-    image: minio/minio:RELEASE.2024-06-13T22-53-53Z
+    image: docker.io/pgsty/silo:RELEASE.2026-12-16T00-00-00Z
     container_name: pos-minio
     restart: unless-stopped
     environment:
@@ -69,20 +71,23 @@ services:
       - minio_data:/data
     command: server /data --console-address ":9001"
     healthcheck:
-      test: ["CMD", "mc", "ready", "local"]
-      interval: 10s
-      timeout: 5s
-      retries: 10
+      test: ["CMD", "silo", "healthcheck", "ready"]
+      interval: 15s
+      timeout: 10s
+      start_period: 30s
+      retries: 5
 
   # ----------------------------------------------------------
-  # MinIO 初始化 —— 自动创建桶并设置策略
+  # 对象存储初始化 —— 自动创建桶并设置策略
   #   avatar: 公开读; device/attachment: 私有读(预签名URL)
+  #   SILO 标准镜像内置 mcli 并保留 mc 兼容别名
   # ----------------------------------------------------------
   minio-init:
-    image: minio/mc:RELEASE.2024-06-11T08-12-24Z
+    image: docker.io/pgsty/silo:RELEASE.2026-12-16T00-00-00Z
     container_name: pos-minio-init
     depends_on:
-      - minio
+      minio:
+        condition: service_healthy
     entrypoint: >
       /bin/sh -c "
       until mc alias set local http://minio:9000 minioadmin minioadmin123; do sleep 2; done;
@@ -90,7 +95,7 @@ services:
       mc mb --ignore-existing local/device;
       mc mb --ignore-existing local/attachment;
       mc anonymous set download local/avatar;
-      echo 'MinIO buckets initialized.'
+      echo 'Object storage buckets initialized.'
       "
 
   # ----------------------------------------------------------

@@ -23,7 +23,7 @@ position-project/
 | 前端 | Vue3 + Vite + Element Plus + Leaflet + 天地图（WGS84 不转换） |
 | 后端 | Spring Boot 3.3 + Java 21 + MyBatis-Plus |
 | 上报 | MQTT（模拟器推流）→ EMQX → Kafka → 消费入库 |
-| 存储 | MySQL（业务）+ Redis（最新位置）+ TDengine（轨迹）+ MinIO（文件） |
+| 存储 | MySQL（业务）+ Redis（最新位置）+ TDengine（轨迹）+ SILO（兼容 MinIO 的对象存储） |
 | 实时推送 | SSE（预留可切 WebSocket） |
 | 单点登录 | Redis sessionVersion + SSE kickout |
 | 通用 | 数据字典、全系统操作日志 |
@@ -37,7 +37,7 @@ cd deploy
 docker compose up -d
 ```
 
-首次启动会自动建库建表、创建 MinIO 桶。端口：MySQL 3307→容器 3306 / Redis 6379 / MinIO 9000,9001 / Kafka 9092 / EMQX 1883,18083 / TDengine 6030,6041。MySQL 映射到宿主机 3307 以避免与本机 3306 冲突。
+首次启动会自动建库建表、创建对象存储桶。端口：MySQL 3307→容器 3306 / Redis 6379 / 对象存储 9000(S3 API),9001(控制台) / Kafka 9092 / EMQX 1883,18083 / TDengine 6030,6041。MySQL 映射到宿主机 3307 以避免与本机 3306 冲突。对象存储使用 SILO（MinIO 官方镜像已从 Docker Hub 下架，SILO 为兼容替代，环境变量与 S3 接口均一致）。
 
 ### 2. 启动后端
 
