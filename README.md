@@ -46,7 +46,7 @@ cd position-server
 ./mvnw spring-boot:run        # Windows 用 mvnw.cmd spring-boot:run
 ```
 
-配置文件在 `src/main/resources/application.yml`，连接信息与密码已改为环境变量（`${ENV_VAR:默认值}`）。启动前须设置 `MYSQL_PASSWORD`、`REDIS_PASSWORD`、`MINIO_SECRET_KEY`、`MQTT_PASSWORD`、`TDENGINE_PASSWORD`，其余变量带本地默认值（`JWT_SECRET` 本地有开发默认值，生产环境必须通过环境变量覆盖），详见文件头部注释。使用 docker compose 的 MySQL 时还需设置 `MYSQL_PORT=3307`（对应 compose 中的端口映射）。
+配置文件在 `src/main/resources/application.yml`，连接信息与密码均已支持环境变量覆盖（`${ENV_VAR:默认值}`），本地开发默认值已对齐 `deploy/docker-compose.yml`（MySQL 端口 3307、密码 root123456 等），直接启动即可连接 Docker 容器；生产环境请通过 `MYSQL_PASSWORD`、`REDIS_PASSWORD`、`MINIO_SECRET_KEY`、`MQTT_PASSWORD`、`TDENGINE_PASSWORD`、`JWT_SECRET` 等环境变量覆盖，详见文件头部注释。
 
 ### 3. 启动前端
 
