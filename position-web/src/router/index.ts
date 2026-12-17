@@ -55,6 +55,18 @@ const routes: RouteRecordRaw[] = [
         name: 'Screen',
         component: () => import('@/views/screen/index.vue'),
         meta: { title: '数据大屏', icon: 'DataBoard', fullBleed: true }
+      },
+      {
+        path: 'login-log',
+        name: 'LoginLog',
+        component: () => import('@/views/login-log/index.vue'),
+        meta: { title: '登录日志', icon: 'Tickets' }
+      },
+      {
+        path: 'oper-log',
+        name: 'OperLog',
+        component: () => import('@/views/oper-log/index.vue'),
+        meta: { title: '操作日志', icon: 'Document' }
       }
     ]
   },

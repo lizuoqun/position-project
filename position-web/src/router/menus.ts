@@ -13,5 +13,7 @@ export const menuItems: MenuItem[] = [
   { path: '/monitor', title: '实时监控', icon: 'Location' },
   { path: '/track', title: '轨迹回放', icon: 'Route' },
   { path: '/device', title: '设备管理', icon: 'Cpu' },
-  { path: '/screen', title: '数据大屏', icon: 'DataBoard' }
+  { path: '/screen', title: '数据大屏', icon: 'DataBoard' },
+  { path: '/login-log', title: '登录日志', icon: 'Tickets' },
+  { path: '/oper-log', title: '操作日志', icon: 'Document' }
 ]
