@@ -24,11 +24,11 @@ const tdtAnno = L.tileLayer(buildTdtUrl('cva'), {
 })
 
 /** 创建天地图底图实例 */
-export function createMap(
+export const createMap = (
   el: HTMLElement,
   center: [number, number] = [39.90923, 116.397428],
   zoom = 12
-): L.Map {
+): L.Map => {
   const map = L.map(el, { center, zoom, zoomControl: true })
   tdtVec.addTo(map)
   tdtAnno.addTo(map)

@@ -1,13 +1,7 @@
 import axios, { type InternalAxiosRequestConfig, type AxiosResponse } from 'axios'
 import { ElMessage } from 'element-plus'
 import router from '@/router'
-
-/** 后端统一响应结构 */
-export interface ApiResult<T = unknown> {
-  code: number
-  message: string
-  data: T
-}
+import type { ApiResult } from '@/types'
 
 const request = axios.create({
   baseURL: '/api',

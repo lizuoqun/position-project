@@ -7,7 +7,7 @@
         :inline="true"
         :model="query"
         class="flex flex-wrap items-center gap-x-4 gap-y-3 [&_.el-form-item]:m-0!"
-        @submit.prevent="handleSearch"
+        @submit.prevent="search"
       >
         <el-form-item label="操作人">
           <el-input
@@ -15,7 +15,7 @@
             placeholder="请输入账号"
             clearable
             class="w-[150px]!"
-            @keyup.enter="handleSearch"
+            @keyup.enter="search"
           />
         </el-form-item>
         <el-form-item label="模块">
@@ -24,7 +24,7 @@
             placeholder="请输入模块"
             clearable
             class="w-[150px]!"
-            @keyup.enter="handleSearch"
+            @keyup.enter="search"
           />
         </el-form-item>
         <el-form-item label="操作类型">
@@ -33,7 +33,7 @@
             placeholder="如：新增/修改"
             clearable
             class="w-[150px]!"
-            @keyup.enter="handleSearch"
+            @keyup.enter="search"
           />
         </el-form-item>
         <el-form-item label="结果">
@@ -54,8 +54,8 @@
           />
         </el-form-item>
         <el-form-item>
-          <el-button type="primary" :icon="Search" @click="handleSearch">查询</el-button>
-          <el-button :icon="Refresh" @click="handleReset">重置</el-button>
+          <el-button type="primary" @click="search()">查询</el-button>
+          <el-button @click="reset()">重置</el-button>
         </el-form-item>
       </el-form>
     </section>
@@ -124,8 +124,8 @@
           :page-sizes="[10, 20, 50, 100]"
           layout="total, sizes, prev, pager, next, jumper"
           background
-          @size-change="handleSizeChange"
-          @current-change="handlePageChange"
+          @size-change="changePageSize"
+          @current-change="changePage"
         />
       </div>
     </section>
@@ -184,113 +184,30 @@
 </template>
 
 <script setup lang="ts">
-import { Refresh, Search } from '@element-plus/icons-vue'
-import dayjs from '@/utils/dayjs'
-import { operLogApi, type OperLog, type OperLogQuery } from '@/api'
+import type { OperLog } from '@/api'
+import { useOperLogStore } from '@/stores/operLog'
 
-type TagType = 'primary' | 'success' | 'info' | 'warning' | 'danger'
+const store = useOperLogStore()
 
-const query = reactive<{
-  username: string
-  module: string
-  type: string
-  status?: number
-}>({
-  username: '',
-  module: '',
-  type: '',
-  status: undefined
-})
-
-const dateRange = ref<[string, string] | null>(null)
-const pageNum = ref(1)
-const pageSize = ref(10)
-const total = ref(0)
-const list = ref<OperLog[]>([])
-const loading = ref(false)
+const { query, dateRange, pageNum, pageSize, total, list, loading } = storeToRefs(store)
+const {
+  formatTime,
+  statusLabel,
+  statusTagType,
+  formatJson,
+  search,
+  reset,
+  changePageSize,
+  changePage
+} = store
 
 const detailVisible = ref(false)
 const currentRow = ref<OperLog | null>(null)
 
-function formatTime(value?: string) {
-  return value ? dayjs(value).format('YYYY-MM-DD HH:mm:ss') : '-'
-}
-
-function statusLabel(status?: number) {
-  if (status === 1) return '成功'
-  if (status === 0) return '失败'
-  return '-'
-}
-
-function statusTagType(status?: number): TagType {
-  if (status === 1) return 'success'
-  if (status === 0) return 'danger'
-  return 'info'
-}
-
-function formatJson(value?: string) {
-  if (!value) return '-'
-  try {
-    return JSON.stringify(JSON.parse(value), null, 2)
-  } catch {
-    return value
-  }
-}
-
-function openDetail(row: OperLog) {
+const openDetail = (row: OperLog) => {
   currentRow.value = row
   detailVisible.value = true
 }
 
-async function fetchList() {
-  loading.value = true
-  try {
-    const params: OperLogQuery = {
-      username: query.username.trim() || undefined,
-      module: query.module.trim() || undefined,
-      type: query.type.trim() || undefined,
-      status: query.status ?? undefined,
-      startTime: dateRange.value?.[0],
-      endTime: dateRange.value?.[1],
-      pageNum: pageNum.value,
-      pageSize: pageSize.value
-    }
-    const res = await operLogApi.list(params)
-    list.value = res.records || []
-    total.value = res.total || 0
-  } catch {
-    list.value = []
-    total.value = 0
-  } finally {
-    loading.value = false
-  }
-}
-
-function handleSearch() {
-  pageNum.value = 1
-  fetchList()
-}
-
-function handleReset() {
-  query.username = ''
-  query.module = ''
-  query.type = ''
-  query.status = undefined
-  dateRange.value = null
-  pageNum.value = 1
-  fetchList()
-}
-
-function handleSizeChange(size: number) {
-  pageSize.value = size
-  pageNum.value = 1
-  fetchList()
-}
-
-function handlePageChange(page: number) {
-  pageNum.value = page
-  fetchList()
-}
-
-onMounted(fetchList)
+onMounted(store.fetchList)
 </script>

@@ -58,7 +58,7 @@
         </div>
         <template #dropdown>
           <el-dropdown-menu>
-            <el-dropdown-item disabled>
+            <el-dropdown-item command="profile">
               <el-icon><User /></el-icon>个人中心
             </el-dropdown-item>
             <el-dropdown-item divided command="logout">
@@ -69,11 +69,14 @@
       </el-dropdown>
     </div>
   </header>
+
+  <ProfileDialog v-model:visible="profileVisible" />
 </template>
 
 <script setup lang="ts">
 import { ElMessageBox } from 'element-plus'
 import SvgIcon from '@/components/SvgIcon.vue'
+import ProfileDialog from './ProfileDialog.vue'
 import { useUserStore } from '@/stores/user'
 import { getMenuTrail } from '@/router/menus'
 
@@ -83,6 +86,7 @@ const emit = defineEmits<{ toggle: [] }>()
 const route = useRoute()
 const router = useRouter()
 const userStore = useUserStore()
+const profileVisible = ref(false)
 
 // 面包屑标题链：优先取菜单层级（父子菜单），否则回退到路由标题；首页不重复展示
 const trail = computed(() => {
@@ -95,7 +99,11 @@ const displayName = computed(
 )
 const avatarText = computed(() => displayName.value.slice(0, 1).toUpperCase())
 
-function handleCommand(command: string) {
+const handleCommand = (command: string) => {
+  if (command === 'profile') {
+    profileVisible.value = true
+    return
+  }
   if (command !== 'logout') return
   ElMessageBox.confirm('确定要退出登录吗？', '退出登录', {
     confirmButtonText: '退出',

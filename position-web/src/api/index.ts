@@ -1,4 +1,35 @@
 import request from './request'
+import type {
+  Device,
+  DeviceQuery,
+  DeviceSaveData,
+  DeviceGroup,
+  DeviceGroupSaveData,
+  DeviceUser,
+  DictData,
+  DictDataQuery,
+  DictDataSaveData,
+  DictType,
+  DictTypeQuery,
+  DictTypeSaveData,
+  SysUser,
+  UserQuery,
+  UserSaveData,
+  ProfileSaveData,
+  Role,
+  RoleQuery,
+  RoleSaveData,
+  PermissionNode,
+  SysPermission,
+  PermissionSaveData,
+  PageResult,
+  LoginLog,
+  LoginLogQuery,
+  OperLog,
+  OperLogQuery
+} from '@/types'
+
+export type * from '@/types'
 
 /** 认证 */
 export const authApi = {
@@ -8,86 +39,44 @@ export const authApi = {
 }
 
 /** 设备管理 */
-export interface DeviceQuery {
-  keyword?: string
-  status?: number
-  pageNum?: number
-  pageSize?: number
-}
-
 export const deviceApi = {
-  list: (params: DeviceQuery) => request.get('/device', { params }),
-  detail: (id: number) => request.get(`/device/${id}`),
-  create: (data: Record<string, unknown>) => request.post('/device', data),
-  update: (id: number, data: Record<string, unknown>) => request.put(`/device/${id}`, data),
+  /** 分页查询设备 */
+  page: (params: DeviceQuery) =>
+    request.get('/device', { params }) as unknown as Promise<PageResult<Device>>,
+  /** 设备详情 */
+  detail: (id: number) => request.get(`/device/${id}`) as unknown as Promise<Device>,
+  /** 新增设备 */
+  create: (data: DeviceSaveData) => request.post('/device', data),
+  /** 修改设备 */
+  update: (id: number, data: DeviceSaveData) => request.put(`/device/${id}`, data),
+  /** 删除设备 */
   remove: (id: number) => request.delete(`/device/${id}`),
+  /** 修改设备状态 */
+  changeStatus: (id: number, status: number) =>
+    request.put(`/device/${id}/status`, null, { params: { status } }),
+  /** 重置 MQTT 上报令牌 */
+  resetToken: (id: number) => request.put(`/device/${id}/token`) as unknown as Promise<string>,
+  /** 设备绑定用户（含所有者） */
+  listUsers: (id: number) => request.get(`/device/${id}/users`) as unknown as Promise<DeviceUser[]>,
+  /** 分配被授权查看的用户（全量覆盖） */
+  assignUsers: (id: number, userIds: number[]) => request.put(`/device/${id}/users`, { userIds }),
   latest: (id: number) => request.get(`/device/${id}/latest`),
   track: (id: number, start: string, end: string) =>
     request.get(`/device/${id}/track`, { params: { start, end } })
 }
 
+export const deviceGroupApi = {
+  /** 全部分组（扁平列表，前端组树） */
+  listAll: () => request.get('/device-group') as unknown as Promise<DeviceGroup[]>,
+  /** 新增分组 */
+  create: (data: DeviceGroupSaveData) => request.post('/device-group', data),
+  /** 修改分组 */
+  update: (id: number, data: DeviceGroupSaveData) => request.put(`/device-group/${id}`, data),
+  /** 删除分组 */
+  remove: (id: number) => request.delete(`/device-group/${id}`)
+}
+
 /** 数据字典 */
-export interface DictType {
-  id: number
-  dictName: string
-  dictType: string
-  status?: number
-  remark?: string
-  createdAt?: string
-  updatedAt?: string
-}
-
-export interface DictData {
-  id: number
-  dictType: string
-  dictValue: string
-  dictLabel: string
-  dictSort?: number
-  cssClass?: string
-  isDefault?: number
-  status?: number
-  remark?: string
-  createdAt?: string
-  updatedAt?: string
-}
-
-export interface DictTypeQuery {
-  dictName?: string
-  dictType?: string
-  status?: number
-  pageNum?: number
-  pageSize?: number
-}
-
-export interface DictDataQuery {
-  dictType?: string
-  dictLabel?: string
-  dictValue?: string
-  status?: number
-  pageNum?: number
-  pageSize?: number
-}
-
-export interface DictTypeSaveData {
-  id?: number
-  dictName: string
-  dictType: string
-  status?: number
-  remark?: string
-}
-
-export interface DictDataSaveData {
-  id?: number
-  dictType: string
-  dictValue: string
-  dictLabel: string
-  dictSort?: number
-  cssClass?: string
-  isDefault?: number
-  status?: number
-  remark?: string
-}
-
 export const dictApi = {
   /** 按类型获取启用的字典项（业务回调用） */
   getByType: (dictType: string) =>
@@ -119,42 +108,12 @@ export const dictApi = {
 }
 
 /** 用户管理 */
-export interface SysUser {
-  id: number
-  username: string
-  nickname?: string
-  phone?: string
-  email?: string
-  avatar?: string
-  status?: number
-  lastLoginIp?: string
-  lastLoginTime?: string
-  createdAt?: string
-  updatedAt?: string
-}
-
-export interface UserQuery {
-  username?: string
-  nickname?: string
-  phone?: string
-  status?: number
-  pageNum?: number
-  pageSize?: number
-}
-
-export interface UserSaveData {
-  id?: number
-  username: string
-  nickname?: string
-  phone?: string
-  email?: string
-  avatar?: string
-  status?: number
-  /** 新增时必填，修改时留空表示不改动 */
-  password?: string
-}
-
 export const userApi = {
+  /** 当前登录用户个人信息 */
+  getProfile: () => request.get('/user/profile') as unknown as Promise<SysUser>,
+  /** 修改当前登录用户个人信息 */
+  updateProfile: (data: ProfileSaveData) =>
+    request.put('/user/profile', data) as unknown as Promise<SysUser>,
   /** 分页查询用户 */
   page: (params: UserQuery) =>
     request.get('/user', { params }) as unknown as Promise<PageResult<SysUser>>,
@@ -174,48 +133,6 @@ export const userApi = {
 }
 
 /** 角色管理 */
-export interface Role {
-  id: number
-  roleName: string
-  roleCode: string
-  sort?: number
-  status?: number
-  remark?: string
-  createdAt?: string
-  updatedAt?: string
-}
-
-export interface RoleQuery {
-  roleName?: string
-  roleCode?: string
-  status?: number
-  pageNum?: number
-  pageSize?: number
-}
-
-export interface RoleSaveData {
-  id?: number
-  roleName: string
-  roleCode: string
-  sort?: number
-  status?: number
-  remark?: string
-}
-
-/** 权限树节点（对应 sys_permission） */
-export interface PermissionNode {
-  id: number
-  parentId: number
-  permName: string
-  permType: number
-  permCode?: string
-  path?: string
-  icon?: string
-  sort?: number
-  visible?: number
-  status?: number
-}
-
 export const roleApi = {
   /** 分页查询角色 */
   page: (params: RoleQuery) =>
@@ -246,82 +163,36 @@ export const roleApi = {
   assignUsers: (id: number, ids: number[]) => request.put(`/role/${id}/users`, { ids })
 }
 
+/** 权限管理 */
+export const permissionApi = {
+  /** 全部权限（含停用，前端自行组树） */
+  listAll: () => request.get('/permission') as unknown as Promise<SysPermission[]>,
+  /** 权限详情 */
+  detail: (id: number) => request.get(`/permission/${id}`) as unknown as Promise<SysPermission>,
+  /** 新增权限 */
+  create: (data: PermissionSaveData) => request.post('/permission', data),
+  /** 修改权限 */
+  update: (id: number, data: PermissionSaveData) => request.put(`/permission/${id}`, data),
+  /** 删除权限 */
+  remove: (id: number) => request.delete(`/permission/${id}`),
+  /** 启用 / 停用权限 */
+  changeStatus: (id: number, status: number) =>
+    request.put(`/permission/${id}/status`, null, { params: { status } })
+}
+
 /** 文件存储 */
 export const fileApi = {
   upload: (formData: FormData) =>
     request.post('/file/upload', formData, { headers: { 'Content-Type': 'multipart/form-data' } })
 }
 
-/** 分页响应结构（与后端 PageResult 对应） */
-export interface PageResult<T> {
-  records: T[]
-  total: number
-  pageNum: number
-  pageSize: number
-}
-
 /** 登录日志 */
-export interface LoginLog {
-  id: number
-  userId?: number
-  username?: string
-  ip?: string
-  userAgent?: string
-  /** 事件: 1登录 2登出 3被顶下线 */
-  eventType?: number
-  /** 结果: 1成功 0失败 */
-  status?: number
-  msg?: string
-  loginTime?: string
-}
-
-export interface LoginLogQuery {
-  username?: string
-  ip?: string
-  eventType?: number
-  status?: number
-  startTime?: string
-  endTime?: string
-  pageNum?: number
-  pageSize?: number
-}
-
 export const loginLogApi = {
   list: (params: LoginLogQuery) =>
     request.get('/login-log', { params }) as unknown as Promise<PageResult<LoginLog>>
 }
 
 /** 操作日志 */
-export interface OperLog {
-  id: number
-  module?: string
-  type?: string
-  description?: string
-  method?: string
-  requestUrl?: string
-  userId?: number
-  username?: string
-  ip?: string
-  userAgent?: string
-  requestParam?: string
-  /** 结果: 1成功 0失败 */
-  status?: number
-  errorMsg?: string
-  costMs?: number
-  operTime?: string
-}
-
-export interface OperLogQuery {
-  username?: string
-  module?: string
-  type?: string
-  status?: number
-  startTime?: string
-  endTime?: string
-  pageNum?: number
-  pageSize?: number
-}
-
 export const operLogApi = {
   list: (params: OperLogQuery) =>
     request.get('/oper-log', { params }) as unknown as Promise<PageResult<OperLog>>

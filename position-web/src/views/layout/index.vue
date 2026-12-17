@@ -23,7 +23,7 @@ const route = useRoute()
 const collapsed = ref(localStorage.getItem(SIDEBAR_KEY) === '1')
 const isFullBleed = computed(() => Boolean(route.meta.fullBleed))
 
-function toggleCollapse() {
+const toggleCollapse = () => {
   collapsed.value = !collapsed.value
   localStorage.setItem(SIDEBAR_KEY, collapsed.value ? '1' : '0')
 }

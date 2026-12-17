@@ -2,11 +2,15 @@ package com.example.position.controller;
 
 import com.example.position.common.PageResult;
 import com.example.position.common.Result;
+import com.example.position.dto.ProfileUpdateRequest;
 import com.example.position.dto.ResetPasswordRequest;
 import com.example.position.dto.UserQuery;
 import com.example.position.dto.UserSaveRequest;
+import com.example.position.entity.SysUser;
+import com.example.position.security.CurrentUserResolver;
 import com.example.position.service.UserService;
 import com.example.position.vo.UserVO;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -28,6 +32,23 @@ import org.springframework.web.bind.annotation.RestController;
 public class UserController {
 
     private final UserService userService;
+    private final CurrentUserResolver currentUserResolver;
+
+    /** 当前登录用户个人信息 */
+    @GetMapping("/profile")
+    public Result<UserVO> getProfile(HttpServletRequest request) {
+        SysUser current = currentUserResolver.requireCurrentUser(request);
+        return Result.ok(userService.getUser(current.getId()));
+    }
+
+    /** 修改当前登录用户个人信息（昵称/手机号/邮箱/头像） */
+    @PutMapping("/profile")
+    public Result<UserVO> updateProfile(HttpServletRequest request,
+                                        @Valid @RequestBody ProfileUpdateRequest profileRequest) {
+        SysUser current = currentUserResolver.requireCurrentUser(request);
+        userService.updateProfile(current.getId(), profileRequest);
+        return Result.ok(userService.getUser(current.getId()));
+    }
 
     /** 分页查询用户 */
     @GetMapping

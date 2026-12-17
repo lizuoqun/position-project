@@ -6,6 +6,7 @@ import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.example.position.common.BusinessException;
 import com.example.position.common.PageResult;
+import com.example.position.dto.ProfileUpdateRequest;
 import com.example.position.dto.UserQuery;
 import com.example.position.dto.UserSaveRequest;
 import com.example.position.entity.SysUser;
@@ -112,6 +113,23 @@ public class UserService {
         userMapper.update(null, new LambdaUpdateWrapper<SysUser>()
                 .eq(SysUser::getId, id)
                 .set(SysUser::getStatus, status));
+    }
+
+    /** 修改当前登录用户的个人资料（仅昵称/手机号/邮箱/头像） */
+    @Transactional(rollbackFor = Exception.class)
+    public void updateProfile(Long userId, ProfileUpdateRequest req) {
+        requireUser(userId);
+        String phone = trimToNull(req.getPhone());
+        if (phone != null) {
+            checkPhoneUnique(phone, userId);
+        }
+        // 显式 set，支持清空可空字段
+        userMapper.update(null, new LambdaUpdateWrapper<SysUser>()
+                .eq(SysUser::getId, userId)
+                .set(SysUser::getNickname, trimToNull(req.getNickname()))
+                .set(SysUser::getPhone, phone)
+                .set(SysUser::getEmail, trimToNull(req.getEmail()))
+                .set(SysUser::getAvatar, trimToNull(req.getAvatar())));
     }
 
     /** 重置密码（BCrypt 加密） */

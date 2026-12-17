@@ -144,25 +144,14 @@ import { ElMessage } from 'element-plus'
 import request from '@/api/request'
 import SvgIcon from '@/components/SvgIcon.vue'
 import { useUserStore } from '@/stores/user'
-
-interface LoginForm {
-  username: string
-  password: string
-}
-
-interface LoginResponse {
-  token: string
-  username?: string
-  nickname?: string
-  avatar?: string
-}
+import type { LoginForm, LoginResponse } from '@/types'
 
 const router = useRouter()
 const userStore = useUserStore()
 const loading = ref<boolean>(false)
 const form = reactive<LoginForm>({ username: '', password: '' })
 
-async function handleLogin() {
+const handleLogin = async () => {
   if (!form.username || !form.password) {
     ElMessage.warning('请输入账号和密码')
     return

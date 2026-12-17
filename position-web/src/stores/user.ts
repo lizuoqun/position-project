@@ -1,17 +1,11 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
-
-export interface UserInfo {
-  id?: number
-  username?: string
-  nickname?: string
-  avatar?: string
-}
+import type { UserInfo } from '@/types'
 
 const TOKEN_KEY = 'token'
 const USER_INFO_KEY = 'userInfo'
 
-function readCachedUserInfo(): UserInfo {
+const readCachedUserInfo = (): UserInfo => {
   try {
     return JSON.parse(localStorage.getItem(USER_INFO_KEY) || '{}') as UserInfo
   } catch {
@@ -23,17 +17,17 @@ export const useUserStore = defineStore('user', () => {
   const token = ref<string>(localStorage.getItem(TOKEN_KEY) || '')
   const userInfo = ref<UserInfo>(readCachedUserInfo())
 
-  function setToken(value: string) {
+  const setToken = (value: string) => {
     token.value = value
     localStorage.setItem(TOKEN_KEY, value)
   }
 
-  function setUserInfo(info: UserInfo) {
+  const setUserInfo = (info: UserInfo) => {
     userInfo.value = info
     localStorage.setItem(USER_INFO_KEY, JSON.stringify(info))
   }
 
-  function logout() {
+  const logout = () => {
     token.value = ''
     userInfo.value = {}
     localStorage.removeItem(TOKEN_KEY)

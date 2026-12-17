@@ -1,48 +1,51 @@
 <template>
   <div class="flex h-full min-h-0 flex-col gap-4">
-    <div class="flex shrink-0 items-center justify-between">
-      <div>
-        <h2 class="text-[18px] font-semibold text-[#0f172a]">角色管理</h2>
-        <p class="mt-1 text-[13px] text-[#64748b]">
-          管理角色及其权限、所属用户，角色是权限分配的核心载体
-        </p>
-      </div>
-      <el-tag type="info" effect="plain" round>共 {{ total }} 个角色</el-tag>
-    </div>
+    <section
+      class="rounded-xl border border-[#eef2f7] bg-white px-[18px] py-4 shadow-[0_2px_10px_rgba(15,23,42,0.04)]"
+    >
+      <el-form
+        :inline="true"
+        :model="query"
+        class="flex flex-wrap items-center gap-x-4 gap-y-3 [&_.el-form-item]:m-0!"
+        @submit.prevent="search"
+      >
+        <el-form-item label="角色名称">
+          <el-input
+            v-model="query.roleName"
+            placeholder="请输入角色名称"
+            clearable
+            class="w-[160px]!"
+            @keyup.enter="search"
+          />
+        </el-form-item>
+        <el-form-item label="角色标识">
+          <el-input
+            v-model="query.roleCode"
+            placeholder="请输入角色标识"
+            clearable
+            class="w-[150px]!"
+            @keyup.enter="search"
+          />
+        </el-form-item>
+        <el-form-item label="状态">
+          <el-select v-model="query.status" placeholder="全部" clearable class="w-[120px]!">
+            <el-option label="正常" :value="1" />
+            <el-option label="停用" :value="0" />
+          </el-select>
+        </el-form-item>
+        <el-form-item>
+          <el-button type="primary" @click="search()">查询</el-button>
+          <el-button @click="reset()">重置</el-button>
+          <el-button type="primary" @click="openDialog()">新增角色</el-button>
+        </el-form-item>
+      </el-form>
+    </section>
 
     <section
-      class="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-[#eef2f7] bg-white shadow-[0_2px_10px_rgba(15,23,42,0.04)]"
+      class="flex min-h-0 flex-1 flex-col rounded-xl border border-[#eef2f7] bg-white px-[18px] py-4 shadow-[0_2px_10px_rgba(15,23,42,0.04)]"
     >
-      <!-- 搜索栏 -->
-      <div
-        class="flex flex-wrap items-center gap-x-4 gap-y-3 border-b border-[#eef2f7] px-[18px] py-3.5"
-      >
-        <el-input
-          v-model="query.roleName"
-          placeholder="角色名称"
-          clearable
-          class="w-[160px]!"
-          :prefix-icon="Search"
-          @keyup.enter="handleSearch"
-        />
-        <el-input
-          v-model="query.roleCode"
-          placeholder="角色标识"
-          clearable
-          class="w-[150px]!"
-          @keyup.enter="handleSearch"
-        />
-        <el-select v-model="query.status" placeholder="全部状态" clearable class="w-[120px]!">
-          <el-option label="正常" :value="1" />
-          <el-option label="停用" :value="0" />
-        </el-select>
-        <el-button :icon="Search" @click="handleSearch">查询</el-button>
-        <el-button :icon="RefreshLeft" @click="handleReset">重置</el-button>
-        <el-button type="primary" :icon="Plus" @click="openDialog()">新增角色</el-button>
-      </div>
-
       <!-- 表格 -->
-      <div class="min-h-0 flex-1 px-[18px] py-3">
+      <div class="min-h-0 flex-1">
         <el-table v-loading="loading" :data="list" height="100%" stripe empty-text="暂无角色">
           <el-table-column prop="roleName" label="角色名称" min-width="150">
             <template #default="{ row }">
@@ -72,7 +75,7 @@
                 :model-value="row.status === 1"
                 :disabled="row.roleCode === 'SUPER_ADMIN'"
                 size="small"
-                @change="(val: boolean) => handleToggleStatus(row, val)"
+                @change="(val: boolean) => toggleStatus(row, val)"
               />
             </template>
           </el-table-column>
@@ -88,21 +91,17 @@
           </el-table-column>
           <el-table-column label="操作" width="270" fixed="right" align="center">
             <template #default="{ row }">
-              <el-button link type="primary" :icon="Edit" @click="openDialog(row)">编辑</el-button>
-              <el-button link type="success" :icon="Lock" @click="openPermissionDrawer(row)"
-                >权限</el-button
-              >
-              <el-button link type="warning" :icon="User" @click="openUserDrawer(row)"
-                >用户</el-button
-              >
+              <el-button link type="primary" @click="openDialog(row)">编辑</el-button>
+              <el-button link type="success" @click="openPermissionDrawer(row)">权限</el-button>
+              <el-button link type="warning" @click="openUserDrawer(row)">用户</el-button>
               <el-popconfirm
                 v-if="row.roleCode !== 'SUPER_ADMIN'"
                 title="确认删除该角色？"
                 width="160"
-                @confirm="handleDelete(row.id)"
+                @confirm="remove(row.id)"
               >
                 <template #reference>
-                  <el-button link type="danger" :icon="Delete">删除</el-button>
+                  <el-button link type="danger">删除</el-button>
                 </template>
               </el-popconfirm>
             </template>
@@ -110,7 +109,7 @@
         </el-table>
       </div>
 
-      <div class="flex shrink-0 justify-end px-[18px] pb-3.5">
+      <div class="mt-4 flex shrink-0 justify-end">
         <el-pagination
           v-model:current-page="pageNum"
           v-model:page-size="pageSize"
@@ -118,8 +117,8 @@
           :page-sizes="[10, 20, 50, 100]"
           layout="total, sizes, prev, pager, next, jumper"
           background
-          @size-change="handleSizeChange"
-          @current-change="handlePageChange"
+          @size-change="changePageSize"
+          @current-change="changePage"
         />
       </div>
     </section>
@@ -222,68 +221,16 @@
 </template>
 
 <script setup lang="ts">
-import { Delete, Edit, Lock, User } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 import type { FormInstance } from 'element-plus'
-import {
-  roleApi,
-  userApi,
-  type PermissionNode,
-  type Role,
-  type RoleQuery,
-  type RoleSaveData
-} from '@/api'
+import { roleApi, userApi } from '@/api'
+import { useSystemRoleStore } from '@/stores/systemRole'
+import type { PermissionNode, Role, RoleSaveData, TreeNode, UserOption } from '@/types'
 
-const query = reactive<RoleQuery>({ roleName: '', roleCode: '', status: undefined })
-const list = ref<Role[]>([])
-const loading = ref(false)
-const pageNum = ref(1)
-const pageSize = ref(10)
-const total = ref(0)
+const store = useSystemRoleStore()
 
-async function fetchList() {
-  loading.value = true
-  try {
-    const res = await roleApi.page({
-      roleName: query.roleName?.trim() || undefined,
-      roleCode: query.roleCode?.trim() || undefined,
-      status: query.status ?? undefined,
-      pageNum: pageNum.value,
-      pageSize: pageSize.value
-    })
-    list.value = res.records || []
-    total.value = res.total || 0
-  } catch {
-    list.value = []
-    total.value = 0
-  } finally {
-    loading.value = false
-  }
-}
-
-function handleSearch() {
-  pageNum.value = 1
-  fetchList()
-}
-
-function handleReset() {
-  query.roleName = ''
-  query.roleCode = ''
-  query.status = undefined
-  pageNum.value = 1
-  fetchList()
-}
-
-function handleSizeChange(size: number) {
-  pageSize.value = size
-  pageNum.value = 1
-  fetchList()
-}
-
-function handlePageChange(page: number) {
-  pageNum.value = page
-  fetchList()
-}
+const { query, list, loading, pageNum, pageSize, total } = storeToRefs(store)
+const { search, reset, changePageSize, changePage, toggleStatus, remove } = store
 
 // ---------- 新增 / 编辑 ----------
 const dialogVisible = ref(false)
@@ -299,7 +246,7 @@ const rules = {
   ]
 }
 
-function openDialog(row?: Role) {
+const openDialog = (row?: Role) => {
   formMode.value = row ? 'edit' : 'create'
   form.id = row?.id
   form.roleName = row?.roleName ?? ''
@@ -311,7 +258,7 @@ function openDialog(row?: Role) {
   dialogVisible.value = true
 }
 
-async function submit() {
+const submit = async () => {
   try {
     await formRef.value?.validate()
   } catch {
@@ -327,35 +274,13 @@ async function submit() {
       ElMessage.success('修改成功')
     }
     dialogVisible.value = false
-    await fetchList()
+    await store.fetchList()
   } finally {
     submitting.value = false
   }
 }
 
-async function handleDelete(id: number) {
-  await roleApi.remove(id)
-  ElMessage.success('删除成功')
-  await fetchList()
-}
-
-async function handleToggleStatus(row: Role, val: boolean) {
-  const target = val ? 1 : 0
-  try {
-    await roleApi.changeStatus(row.id, target)
-    row.status = target
-    ElMessage.success(target === 1 ? '已启用' : '已停用')
-  } catch {
-    await fetchList()
-  }
-}
-
 // ---------- 分配权限 ----------
-interface TreeNode {
-  id: number
-  label: string
-  children?: TreeNode[]
-}
 const permDrawerVisible = ref(false)
 const permSubmitting = ref(false)
 const permRole = ref<Role | null>(null)
@@ -364,7 +289,7 @@ const permTree = ref<TreeNode[]>([])
 const allPermIds = ref<number[]>([])
 const treeProps = { children: 'children', label: 'label' }
 
-function buildTree(nodes: PermissionNode[]): TreeNode[] {
+const buildTree = (nodes: PermissionNode[]): TreeNode[] => {
   const map = new Map<number, TreeNode>()
   nodes.forEach(n => map.set(n.id, { id: n.id, label: n.permName }))
   const roots: TreeNode[] = []
@@ -380,7 +305,7 @@ function buildTree(nodes: PermissionNode[]): TreeNode[] {
   return roots
 }
 
-async function openPermissionDrawer(row: Role) {
+const openPermissionDrawer = async (row: Role) => {
   permRole.value = row
   permDrawerVisible.value = true
   permTree.value = []
@@ -396,14 +321,14 @@ async function openPermissionDrawer(row: Role) {
   }
 }
 
-function toggleCheckAll() {
+const toggleCheckAll = () => {
   const tree = permTreeRef.value
   if (!tree) return
   const currentlyChecked = tree.getCheckedKeys().length
   tree.setCheckedKeys(currentlyChecked ? [] : allPermIds.value)
 }
 
-async function submitPermissions() {
+const submitPermissions = async () => {
   if (!permRole.value || !permTreeRef.value) return
   permSubmitting.value = true
   try {
@@ -421,17 +346,13 @@ async function submitPermissions() {
 }
 
 // ---------- 分配用户 ----------
-interface UserOption {
-  id: number
-  label: string
-}
 const userDrawerVisible = ref(false)
 const userSubmitting = ref(false)
 const userRole = ref<Role | null>(null)
 const userOptions = ref<UserOption[]>([])
 const selectedUserIds = ref<number[]>([])
 
-async function openUserDrawer(row: Role) {
+const openUserDrawer = async (row: Role) => {
   userRole.value = row
   userDrawerVisible.value = true
   try {
@@ -450,7 +371,7 @@ async function openUserDrawer(row: Role) {
   }
 }
 
-async function submitUsers() {
+const submitUsers = async () => {
   if (!userRole.value) return
   userSubmitting.value = true
   try {
@@ -462,5 +383,5 @@ async function submitUsers() {
   }
 }
 
-onMounted(fetchList)
+onMounted(store.fetchList)
 </script>

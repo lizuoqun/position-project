@@ -1,19 +1,6 @@
 <template>
   <div class="relative min-h-0 w-full flex-1">
     <div ref="mapEl" class="absolute inset-0"></div>
-
-    <!-- 地图左上角浮层说明 -->
-    <div
-      class="pointer-events-none absolute top-4 left-14 z-[500] max-w-[300px] rounded-[10px] bg-[rgba(255,255,255,0.92)] px-4 py-3 shadow-[0_6px_20px_rgba(15,23,42,0.14)] backdrop-blur-[6px]"
-    >
-      <div class="flex items-center gap-1.5 text-sm font-semibold text-[#0f172a]">
-        <el-icon class="text-[#2563eb]!"><Location /></el-icon>
-        <span>实时监控</span>
-      </div>
-      <p class="mt-1.5 text-xs leading-[1.6] text-[#64748b]">
-        设备位置将在此实时刷新，接入 MQTT 上报与 SSE 推送后生效
-      </p>
-    </div>
   </div>
 </template>
 

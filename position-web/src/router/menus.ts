@@ -1,10 +1,4 @@
-export interface MenuItem {
-  path: string
-  title: string
-  icon: string
-  /** 子菜单（二级菜单） */
-  children?: MenuItem[]
-}
+import type { MenuItem } from '@/types'
 
 /**
  * 左侧菜单配置
@@ -39,7 +33,7 @@ export const menuItems: MenuItem[] = [
 ]
 
 /** 根据路由路径查找菜单标题链（用于面包屑展示，如 ['系统日志', '登录日志']） */
-export function getMenuTrail(path: string): string[] {
+export const getMenuTrail = (path: string): string[] => {
   for (const item of menuItems) {
     if (item.path === path) return [item.title]
     const child = item.children?.find(c => c.path === path)

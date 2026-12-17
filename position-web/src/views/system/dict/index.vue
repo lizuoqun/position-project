@@ -1,14 +1,36 @@
 <template>
   <div class="flex h-full min-h-0 flex-col gap-4">
-    <div class="flex shrink-0 items-center justify-between">
-      <div>
-        <h2 class="text-[18px] font-semibold text-[#0f172a]">字典管理</h2>
-        <p class="mt-1 text-[13px] text-[#64748b]">
-          维护字典类型与字典项，统一管理业务魔法值与中文显示的映射关系
-        </p>
-      </div>
-      <el-tag type="info" effect="plain" round>共 {{ allTypes.length }} 个字典类型</el-tag>
-    </div>
+    <section
+      class="rounded-xl border border-[#eef2f7] bg-white px-[18px] py-4 shadow-[0_2px_10px_rgba(15,23,42,0.04)]"
+    >
+      <el-form
+        :inline="true"
+        :model="query"
+        class="flex flex-wrap items-center gap-x-4 gap-y-3 [&_.el-form-item]:m-0!"
+        @submit.prevent="search"
+      >
+        <el-form-item label="显示文本">
+          <el-input
+            v-model="query.dictLabel"
+            placeholder="请输入显示文本"
+            clearable
+            class="w-[150px]!"
+            @keyup.enter="search"
+          />
+        </el-form-item>
+        <el-form-item label="状态">
+          <el-select v-model="query.status" placeholder="全部" clearable class="w-[120px]!">
+            <el-option label="正常" :value="1" />
+            <el-option label="停用" :value="0" />
+          </el-select>
+        </el-form-item>
+        <el-form-item>
+          <el-button type="primary" @click="search()">查询</el-button>
+          <el-button @click="reset()">重置</el-button>
+          <el-button type="primary" @click="openDataDialog()">新增字典项</el-button>
+        </el-form-item>
+      </el-form>
+    </section>
 
     <div class="flex min-h-0 flex-1 gap-4">
       <!-- 左侧：字典类型列表 -->
@@ -17,16 +39,10 @@
       >
         <div class="flex items-center justify-between border-b border-[#eef2f7] px-4 py-3">
           <span class="text-[14px] font-semibold text-[#0f172a]">字典类型</span>
-          <el-button type="primary" link :icon="Plus" @click="openTypeDialog()">新增</el-button>
+          <el-button type="primary" link @click="openTypeDialog()">新增</el-button>
         </div>
         <div class="px-3 py-3">
-          <el-input
-            v-model="typeKeyword"
-            placeholder="搜索名称 / 标识"
-            clearable
-            size="small"
-            :prefix-icon="Search"
-          />
+          <el-input v-model="typeKeyword" placeholder="搜索名称 / 标识" clearable size="small" />
         </div>
         <div v-loading="typesLoading" class="min-h-0 flex-1 overflow-auto px-2 pb-2">
           <div
@@ -38,7 +54,7 @@
                 ? 'bg-[linear-gradient(90deg,#2563eb_0%,#0ea5e9_100%)] text-white shadow-[0_4px_12px_rgba(37,99,235,0.28)]'
                 : 'text-[#334155] hover:bg-[#f1f5f9]'
             "
-            @click="handleSelectType(item)"
+            @click="selectType(item)"
           >
             <div class="min-w-0 flex-1">
               <div class="flex items-center gap-2">
@@ -62,20 +78,12 @@
             <div
               class="flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100"
             >
-              <el-button
-                link
-                size="small"
-                :icon="Edit"
-                :style="{ color: selectedTypeId === item.id ? '#fff' : '#64748b' }"
-                @click.stop="openTypeDialog(item)"
-              />
-              <el-button
-                link
-                size="small"
-                :icon="Delete"
-                :style="{ color: selectedTypeId === item.id ? '#fff' : '#64748b' }"
-                @click.stop="handleDeleteType(item)"
-              />
+              <el-button link size="small" type="primary" @click.stop="openTypeDialog(item)"
+                >编辑</el-button
+              >
+              <el-button link size="small" type="danger" @click.stop="deleteType(item)"
+                >删除</el-button
+              >
             </div>
           </div>
           <el-empty v-if="!filteredTypes.length" description="暂无字典类型" :image-size="56" />
@@ -87,29 +95,11 @@
         class="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-[#eef2f7] bg-white shadow-[0_2px_10px_rgba(15,23,42,0.04)]"
       >
         <template v-if="selectedType">
-          <div
-            class="flex flex-wrap items-center gap-x-4 gap-y-3 border-b border-[#eef2f7] px-[18px] py-3.5"
-          >
-            <div class="mr-auto">
-              <span class="text-[15px] font-semibold text-[#0f172a]">{{
-                selectedType.dictName
-              }}</span>
-              <span class="ml-2 text-[12px] text-[#94a3b8]">{{ selectedType.dictType }}</span>
-            </div>
-            <el-input
-              v-model="query.dictLabel"
-              placeholder="显示文本"
-              clearable
-              class="w-[150px]!"
-              @keyup.enter="handleSearch"
-            />
-            <el-select v-model="query.status" placeholder="全部状态" clearable class="w-[120px]!">
-              <el-option label="正常" :value="1" />
-              <el-option label="停用" :value="0" />
-            </el-select>
-            <el-button :icon="Search" @click="handleSearch">查询</el-button>
-            <el-button :icon="RefreshLeft" @click="handleReset">重置</el-button>
-            <el-button type="primary" :icon="Plus" @click="openDataDialog()">新增字典项</el-button>
+          <div class="border-b border-[#eef2f7] px-[18px] py-3.5">
+            <span class="text-[15px] font-semibold text-[#0f172a]">{{
+              selectedType.dictName
+            }}</span>
+            <span class="ml-2 text-[12px] text-[#94a3b8]">{{ selectedType.dictType }}</span>
           </div>
 
           <div class="min-h-0 flex-1 px-[18px] py-3">
@@ -162,16 +152,14 @@
               </el-table-column>
               <el-table-column label="操作" width="130" fixed="right" align="center">
                 <template #default="{ row }">
-                  <el-button link type="primary" :icon="Edit" @click="openDataDialog(row)"
-                    >编辑</el-button
-                  >
+                  <el-button link type="primary" @click="openDataDialog(row)">编辑</el-button>
                   <el-popconfirm
                     title="确认删除该字典项？"
                     width="180"
-                    @confirm="handleDeleteData(row.id)"
+                    @confirm="deleteData(row.id)"
                   >
                     <template #reference>
-                      <el-button link type="danger" :icon="Delete">删除</el-button>
+                      <el-button link type="danger">删除</el-button>
                     </template>
                   </el-popconfirm>
                 </template>
@@ -187,8 +175,8 @@
               :page-sizes="[10, 20, 50, 100]"
               layout="total, sizes, prev, pager, next, jumper"
               background
-              @size-change="handleSizeChange"
-              @current-change="handlePageChange"
+              @size-change="changePageSize"
+              @current-change="changePage"
             />
           </div>
         </template>
@@ -303,58 +291,42 @@
 </template>
 
 <script setup lang="ts">
-import { Delete, Edit, Plus, RefreshLeft, Search } from '@element-plus/icons-vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ElMessage } from 'element-plus'
 import type { FormInstance } from 'element-plus'
-import {
-  dictApi,
-  type DictData,
-  type DictDataSaveData,
-  type DictType,
-  type DictTypeSaveData
-} from '@/api'
+import { dictApi } from '@/api'
+import { useSystemDictStore } from '@/stores/systemDict'
+import type { DictData, DictDataSaveData, DictType, DictTypeSaveData } from '@/types'
 
-type TagType = 'primary' | 'success' | 'info' | 'warning' | 'danger'
+const store = useSystemDictStore()
 
-// ---------- 字典类型 ----------
-const allTypes = ref<DictType[]>([])
-const typesLoading = ref(false)
-const typeKeyword = ref('')
-const selectedTypeId = ref<number | null>(null)
+const {
+  allTypes,
+  typesLoading,
+  typeKeyword,
+  filteredTypes,
+  selectedTypeId,
+  selectedType,
+  query,
+  list,
+  dataLoading,
+  pageNum,
+  pageSize,
+  total
+} = storeToRefs(store)
+const {
+  loadTypes,
+  fetchList,
+  selectType,
+  deleteType,
+  cssClassToTagType,
+  search,
+  reset,
+  changePageSize,
+  changePage,
+  deleteData
+} = store
 
-const filteredTypes = computed(() => {
-  const keyword = typeKeyword.value.trim().toLowerCase()
-  if (!keyword) return allTypes.value
-  return allTypes.value.filter(
-    item =>
-      item.dictName.toLowerCase().includes(keyword) || item.dictType.toLowerCase().includes(keyword)
-  )
-})
-
-const selectedType = computed(
-  () => allTypes.value.find(item => item.id === selectedTypeId.value) ?? null
-)
-
-async function loadTypes() {
-  typesLoading.value = true
-  try {
-    allTypes.value = await dictApi.listAllTypes()
-    if (!allTypes.value.some(item => item.id === selectedTypeId.value)) {
-      selectedTypeId.value = allTypes.value[0]?.id ?? null
-    }
-  } catch {
-    allTypes.value = []
-  } finally {
-    typesLoading.value = false
-  }
-}
-
-function handleSelectType(item: DictType) {
-  selectedTypeId.value = item.id
-  pageNum.value = 1
-  fetchList()
-}
-
+// ---------- 字典类型表单 ----------
 const typeDialogVisible = ref(false)
 const typeFormMode = ref<'create' | 'edit'>('create')
 const typeSubmitting = ref(false)
@@ -370,7 +342,7 @@ const typeRules = {
   dictType: [{ required: true, message: '请输入字典类型标识', trigger: 'blur' }]
 }
 
-function openTypeDialog(row?: DictType) {
+const openTypeDialog = (row?: DictType) => {
   typeFormMode.value = row ? 'edit' : 'create'
   typeForm.id = row?.id
   typeForm.dictName = row?.dictName ?? ''
@@ -381,7 +353,7 @@ function openTypeDialog(row?: DictType) {
   typeDialogVisible.value = true
 }
 
-async function submitType() {
+const submitType = async () => {
   try {
     await typeFormRef.value?.validate()
   } catch {
@@ -403,84 +375,7 @@ async function submitType() {
   }
 }
 
-async function handleDeleteType(item: DictType) {
-  try {
-    await ElMessageBox.confirm(
-      `确认删除字典类型「${item.dictName}」？若其下还有字典项需先删除。`,
-      '提示',
-      { type: 'warning' }
-    )
-  } catch {
-    return
-  }
-  await dictApi.deleteType(item.id)
-  ElMessage.success('删除成功')
-  if (selectedTypeId.value === item.id) selectedTypeId.value = null
-  await loadTypes()
-  if (selectedTypeId.value) fetchList()
-}
-
-// ---------- 字典项 ----------
-const query = reactive<{ dictLabel: string; status?: number }>({ dictLabel: '', status: undefined })
-const list = ref<DictData[]>([])
-const dataLoading = ref(false)
-const pageNum = ref(1)
-const pageSize = ref(10)
-const total = ref(0)
-
-function cssClassToTagType(cssClass?: string): TagType {
-  const allowed: TagType[] = ['primary', 'success', 'info', 'warning', 'danger']
-  return cssClass && allowed.includes(cssClass as TagType) ? (cssClass as TagType) : 'info'
-}
-
-async function fetchList() {
-  if (!selectedType.value) {
-    list.value = []
-    total.value = 0
-    return
-  }
-  dataLoading.value = true
-  try {
-    const res = await dictApi.pageDatas({
-      dictType: selectedType.value.dictType,
-      dictLabel: query.dictLabel.trim() || undefined,
-      status: query.status ?? undefined,
-      pageNum: pageNum.value,
-      pageSize: pageSize.value
-    })
-    list.value = res.records || []
-    total.value = res.total || 0
-  } catch {
-    list.value = []
-    total.value = 0
-  } finally {
-    dataLoading.value = false
-  }
-}
-
-function handleSearch() {
-  pageNum.value = 1
-  fetchList()
-}
-
-function handleReset() {
-  query.dictLabel = ''
-  query.status = undefined
-  pageNum.value = 1
-  fetchList()
-}
-
-function handleSizeChange(size: number) {
-  pageSize.value = size
-  pageNum.value = 1
-  fetchList()
-}
-
-function handlePageChange(page: number) {
-  pageNum.value = page
-  fetchList()
-}
-
+// ---------- 字典项表单 ----------
 const dataDialogVisible = ref(false)
 const dataFormMode = ref<'create' | 'edit'>('create')
 const dataSubmitting = ref(false)
@@ -501,7 +396,7 @@ const dataRules = {
   dictLabel: [{ required: true, message: '请输入显示文本', trigger: 'blur' }]
 }
 
-function openDataDialog(row?: DictData) {
+const openDataDialog = (row?: DictData) => {
   dataFormMode.value = row ? 'edit' : 'create'
   dataForm.id = row?.id
   dataForm.dictType = row?.dictType ?? selectedType.value?.dictType ?? ''
@@ -516,7 +411,7 @@ function openDataDialog(row?: DictData) {
   dataDialogVisible.value = true
 }
 
-async function submitData() {
+const submitData = async () => {
   try {
     await dataFormRef.value?.validate()
   } catch {
@@ -536,12 +431,6 @@ async function submitData() {
   } finally {
     dataSubmitting.value = false
   }
-}
-
-async function handleDeleteData(id: number) {
-  await dictApi.deleteData(id)
-  ElMessage.success('删除成功')
-  await fetchList()
 }
 
 onMounted(() => {
