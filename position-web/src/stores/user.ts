@@ -1,0 +1,31 @@
+import { defineStore } from 'pinia'
+import { ref } from 'vue'
+
+export interface UserInfo {
+  id?: number
+  username?: string
+  nickname?: string
+  avatar?: string
+}
+
+export const useUserStore = defineStore('user', () => {
+  const token = ref<string>(localStorage.getItem('token') || '')
+  const userInfo = ref<UserInfo>({})
+
+  function setToken(value: string) {
+    token.value = value
+    localStorage.setItem('token', value)
+  }
+
+  function setUserInfo(info: UserInfo) {
+    userInfo.value = info
+  }
+
+  function logout() {
+    token.value = ''
+    userInfo.value = {}
+    localStorage.removeItem('token')
+  }
+
+  return { token, userInfo, setToken, setUserInfo, logout }
+})

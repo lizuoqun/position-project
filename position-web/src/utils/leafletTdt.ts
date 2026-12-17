@@ -1,0 +1,31 @@
+import L from 'leaflet'
+
+// 天地图矢量底图 + 注记（WGS84 / CGCS2000，与设备坐标一致，无需转换）
+// 使用前把 token 换成自己的天地图密钥：https://console.tianditu.gov.cn/
+const TDT_TOKEN = 'YOUR_TIANDITU_TOKEN'
+
+const buildTdtUrl = (layer: string) =>
+  `https://t{0-7}.tianditu.gov.cn/${layer}_w/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0` +
+  `&LAYER=${layer}&STYLE=default&TILEMATRIXSET=w&FORMAT=tiles` +
+  `&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}&tk=${TDT_TOKEN}`
+
+const tdtVec = L.tileLayer(buildTdtUrl('vec'), {
+  maxZoom: 18,
+  attribution: '地图数据 © 天地图'
+})
+
+const tdtAnno = L.tileLayer(buildTdtUrl('cva'), { maxZoom: 18 })
+
+/** 创建天地图底图实例 */
+export function createMap(
+  el: HTMLElement,
+  center: [number, number] = [39.90923, 116.397428],
+  zoom = 12
+): L.Map {
+  const map = L.map(el, { center, zoom, zoomControl: true })
+  tdtVec.addTo(map)
+  tdtAnno.addTo(map)
+  return map
+}
+
+export default { createMap }

@@ -1,0 +1,153 @@
+# ============================================================
+# 设备位置上报与实时监控平台 —— Spring Boot 接入配置
+# 版本: v0.1  日期: 2026-12-17
+# 对应 Spring Boot 3.x, 放入 src/main/resources/application.yml
+# 敏感信息(密码/密钥)生产环境请用环境变量或配置中心替换
+# ============================================================
+
+server:
+  port: 8080
+  servlet:
+    context-path: /api
+
+spring:
+  application:
+    name: position-platform
+
+  # ------------------------------
+  # 数据源 MySQL
+  # ------------------------------
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://localhost:3306/position_platform?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+    username: root
+    password: root123456
+    hikari:
+      maximum-pool-size: 20
+      minimum-idle: 5
+      connection-timeout: 30000
+
+  # ------------------------------
+  # Redis (Spring Boot 3 用 spring.data.redis)
+  # ------------------------------
+  data:
+    redis:
+      host: localhost
+      port: 6379
+      password: redis123456
+      database: 0
+      timeout: 3000ms
+      lettuce:
+        pool:
+          max-active: 20
+          max-idle: 10
+          min-idle: 2
+
+  # ------------------------------
+  # Kafka 消费者(位置上报消费)
+  # ------------------------------
+  kafka:
+    bootstrap-servers: localhost:9092
+    consumer:
+      group-id: position-consumer-group
+      auto-offset-reset: latest
+      enable-auto-commit: false   # 手动提交, 保证消费可靠性
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      max-poll-records: 500       # 批量消费, 配合批量入库
+    listener:
+      ack-mode: manual_immediate
+      type: batch                 # 批量监听
+
+  # ------------------------------
+  # 文件上传大小限制
+  # ------------------------------
+  servlet:
+    multipart:
+      max-file-size: 20MB
+      max-request-size: 20MB
+
+# ------------------------------
+# MyBatis-Plus (按实际 ORM 调整)
+# ------------------------------
+mybatis-plus:
+  mapper-locations: classpath*:/mapper/**/*.xml
+  type-aliases-package: com.example.position.entity
+  configuration:
+    map-underscore-to-camel-case: true
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl  # 生产关掉
+
+# ============================================================
+# 自定义业务配置
+# ============================================================
+
+# ------------------------------
+# MinIO 对象存储
+# ------------------------------
+minio:
+  endpoint: http://localhost:9000        # 内网 API 地址
+  # public-endpoint: https://file.example.com  # 对外访问域名(如有 CDN/反代)
+  access-key: minioadmin
+  secret-key: minioadmin123
+  buckets:
+    avatar: avatar           # 头像(公开读)
+    device: device           # 设备图片(私有)
+    attachment: attachment   # 附件(私有)
+  # 对象命名规则: {bizType}/{yyyy}/{MM}/{uuid}.{ext}
+  presign-expiry-seconds: 3600   # 私有桶预签名URL有效期(秒)
+
+# ------------------------------
+# MQTT (设备上报, 通过 EMQX)
+#   说明: 设备侧经 EMQX 桥接写入 Kafka, 后端主要消费 Kafka;
+#         此处配置用于后端主动下发指令或订阅调试(可选)
+# ------------------------------
+mqtt:
+  broker-url: tcp://localhost:1883
+  client-id: position-server-${server.port}
+  username: server
+  password: server123456
+  # 上报主题: device/{deviceNo}/location
+  topic:
+    report: device/+/location
+
+# ------------------------------
+# TDengine 时序库 (RESTful 方式, JDBC 驱动)
+# ------------------------------
+tdengine:
+  url: jdbc:TAOS-RS://localhost:6041/position_ts?user=root&password=taosdata&timezone=Asia/Shanghai
+  driver-class-name: com.taosdata.jdbc.rs.RestfulDriver
+  username: root
+  password: taosdata
+  keep-days: 365
+
+# ------------------------------
+# JWT 认证
+# ------------------------------
+jwt:
+  secret: change-this-to-a-long-random-secret-key-in-production
+  access-token-expire-seconds: 7200       # 访问令牌 2 小时
+  refresh-token-expire-seconds: 604800    # 刷新令牌 7 天
+
+# ------------------------------
+# SSE 实时推送
+# ------------------------------
+push:
+  sse:
+    heartbeat-interval-ms: 15000   # 心跳间隔, 防止连接被代理断开
+    push-interval-ms: 1000         # 位置推送节流间隔(高频上报聚合后推)
+
+# ------------------------------
+# 字典缓存
+# ------------------------------
+dict:
+  cache-expire-seconds: 3600
+
+# ============================================================
+# 日志
+# ============================================================
+logging:
+  level:
+    root: INFO
+    com.example.position: DEBUG
+  pattern:
+    dateformat: yyyy-MM-dd HH:mm:ss.SSS

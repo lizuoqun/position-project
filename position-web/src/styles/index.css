@@ -1,0 +1,8 @@
+/* 全局样式占位 */
+:root {
+  --el-color-primary: #409eff;
+}
+
+.page-container {
+  padding: 16px;
+}

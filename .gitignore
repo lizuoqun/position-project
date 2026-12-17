@@ -1,0 +1,33 @@
+# ===== 通用 =====
+.DS_Store
+Thumbs.db
+*.log
+logs/
+tmp/
+
+# ===== 环境变量 / 密钥(示例配置已入库, 真实密钥不要提交) =====
+.env
+.env.*
+!.env.example
+
+# ===== IDE =====
+.idea/
+*.iml
+.vscode/
+*.swp
+
+# ===== AI 协作本地记录(与代码无关, 不提交) =====
+.workbuddy/
+
+# ===== 前端 (position-web) =====
+node_modules/
+dist/
+dist-ssr/
+*.local
+
+# ===== 后端 Java / Maven (position-server) =====
+target/
+*.class
+
+# ===== 运行时上传目录 =====
+uploads/

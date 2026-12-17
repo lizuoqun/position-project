@@ -1,0 +1,13 @@
+@REM Maven Wrapper start script for Windows
+@echo off
+set MAVEN_PROJECTBASEDIR=%~dp0
+set WRAPPER_JAR="%MAVEN_PROJECTBASEDIR%.mvn\wrapper\maven-wrapper.jar"
+set WRAPPER_LAUNCHER=org.apache.maven.wrapper.MavenWrapperMain
+
+if not exist %WRAPPER_JAR% (
+  echo Maven wrapper jar not found: %WRAPPER_JAR%
+  exit /b 1
+)
+
+java %MAVEN_OPTS% -classpath %WRAPPER_JAR% "-Dmaven.multiModuleProjectDirectory=%MAVEN_PROJECTBASEDIR%" %WRAPPER_LAUNCHER% %*
+if ERRORLEVEL 1 exit /b %ERRORLEVEL%

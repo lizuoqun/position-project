@@ -1,0 +1,6 @@
+dist
+node_modules
+src/auto-imports.d.ts
+.eslintrc-auto-import.json
+pnpm-lock.yaml
+package-lock.json

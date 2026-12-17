@@ -1,0 +1,165 @@
+# ============================================================
+# 设备位置上报与实时监控平台 —— 基础设施一键部署
+# 版本: v0.1  日期: 2026-12-17
+# 用法: docker compose up -d   (首次启动会自动建库建桶)
+# 说明: 含 MySQL / Redis / MinIO / Kafka / EMQX / TDengine
+# ============================================================
+
+services:
+
+  # ----------------------------------------------------------
+  # MySQL 8.0 —— 业务库
+  # ----------------------------------------------------------
+  mysql:
+    image: mysql:8.0
+    container_name: pos-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: "root123456"
+      MYSQL_DATABASE: "position_platform"
+      TZ: "Asia/Shanghai"
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      # 首次启动自动执行建表脚本
+      - ../sql/01_mysql_business.sql:/docker-entrypoint-initdb.d/01_mysql_business.sql:ro
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_general_ci
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-proot123456"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  # ----------------------------------------------------------
+  # Redis —— 最新位置 / 在线状态 / 会话版本 / 限流
+  # ----------------------------------------------------------
+  redis:
+    image: redis:7-alpine
+    container_name: pos-redis
+    restart: unless-stopped
+    command: redis-server --appendonly yes --requirepass redis123456
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+
+  # ----------------------------------------------------------
+  # MinIO —— 对象存储(头像/设备图片/附件)
+  #   9000: API  9001: 管理控制台
+  # ----------------------------------------------------------
+  minio:
+    image: minio/minio:RELEASE.2024-06-13T22-53-53Z
+    container_name: pos-minio
+    restart: unless-stopped
+    environment:
+      MINIO_ROOT_USER: "minioadmin"
+      MINIO_ROOT_PASSWORD: "minioadmin123"
+      TZ: "Asia/Shanghai"
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - minio_data:/data
+    command: server /data --console-address ":9001"
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  # ----------------------------------------------------------
+  # MinIO 初始化 —— 自动创建桶并设置策略
+  #   avatar: 公开读; device/attachment: 私有读(预签名URL)
+  # ----------------------------------------------------------
+  minio-init:
+    image: minio/mc:RELEASE.2024-06-11T08-12-24Z
+    container_name: pos-minio-init
+    depends_on:
+      - minio
+    entrypoint: >
+      /bin/sh -c "
+      until mc alias set local http://minio:9000 minioadmin minioadmin123; do sleep 2; done;
+      mc mb --ignore-existing local/avatar;
+      mc mb --ignore-existing local/device;
+      mc mb --ignore-existing local/attachment;
+      mc anonymous set download local/avatar;
+      echo 'MinIO buckets initialized.'
+      "
+
+  # ----------------------------------------------------------
+  # Kafka —— 位置上报削峰(用 KRaft 模式, 无需 Zookeeper)
+  # ----------------------------------------------------------
+  kafka:
+    image: apache/kafka:3.7.0
+    container_name: pos-kafka
+    restart: unless-stopped
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: "broker,controller"
+      KAFKA_CONTROLLER_QUORUM_VOTERS: "1@kafka:9093"
+      KAFKA_LISTENERS: "PLAINTEXT://kafka:29092,CONTROLLER://kafka:9093,PLAINTEXT_HOST://0.0.0.0:9092"
+      KAFKA_ADVERTISED_LISTENERS: "PLAINTEXT://kafka:29092,PLAINTEXT_HOST://localhost:9092"
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: "CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT"
+      KAFKA_CONTROLLER_LISTENER_NAMES: "CONTROLLER"
+      KAFKA_INTER_BROKER_LISTENER_NAME: "PLAINTEXT"
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      CLUSTER_ID: "MkU3OEVBNTcwNTJENDM2Qk"
+    ports:
+      - "9092:9092"
+    volumes:
+      - kafka_data:/var/lib/kafka/data
+
+  # ----------------------------------------------------------
+  # EMQX —— MQTT Broker (设备接入 + 桥接到 Kafka)
+  #   1883: MQTT  18083: 管理控制台(admin/public)
+  # ----------------------------------------------------------
+  emqx:
+    image: emqx/emqx:5.5.1
+    container_name: pos-emqx
+    restart: unless-stopped
+    environment:
+      EMQX_ALLOW_ANONYMOUS: "false"
+      TZ: "Asia/Shanghai"
+    ports:
+      - "1883:1883"     # MQTT TCP
+      - "8083:8083"     # MQTT WebSocket
+      - "8883:8883"     # MQTT TLS
+      - "18083:18083"   # Dashboard
+    volumes:
+      - emqx_data:/opt/emqx/data
+      - emqx_log:/opt/emqx/log
+
+  # ----------------------------------------------------------
+  # TDengine —— 时序库(轨迹点)
+  #   6030: Native  6041: RESTful
+  # ----------------------------------------------------------
+  tdengine:
+    image: tdengine/tdengine:3.3.2.0
+    container_name: pos-tdengine
+    restart: unless-stopped
+    hostname: tdengine
+    environment:
+      TZ: "Asia/Shanghai"
+    ports:
+      - "6030:6030"
+      - "6041:6041"
+      - "6042-6049:6042-6049"
+    volumes:
+      - taos_data:/var/lib/taos
+      - taos_log:/var/log/taos
+
+volumes:
+  mysql_data:
+  redis_data:
+  minio_data:
+  kafka_data:
+  emqx_data:
+  emqx_log:
+  taos_data:
+  taos_log:
