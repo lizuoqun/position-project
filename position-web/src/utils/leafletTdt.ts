@@ -1,8 +1,12 @@
 import L from 'leaflet'
 
 // 天地图矢量底图 + 注记（WGS84 / CGCS2000，与设备坐标一致，无需转换）
-// 使用前把 token 换成自己的天地图密钥：https://console.tianditu.gov.cn/
-const TDT_TOKEN = 'YOUR_TIANDITU_TOKEN'
+// 天地图 token 从环境变量 VITE_TIANDITU_TK 读取（配置在 .env）
+const TDT_TOKEN = import.meta.env.VITE_TIANDITU_TK
+
+if (!TDT_TOKEN) {
+  console.warn('[leafletTdt] 未配置 VITE_TIANDITU_TK，请在 .env 中填写天地图密钥')
+}
 
 const buildTdtUrl = (layer: string) =>
   `https://t{0-7}.tianditu.gov.cn/${layer}_w/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0` +

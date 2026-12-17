@@ -46,7 +46,7 @@ cd position-server
 ./mvnw spring-boot:run        # Windows 用 mvnw.cmd spring-boot:run
 ```
 
-配置文件在 `src/main/resources/application.yml`，密码为示例值，按 `deploy/docker-compose.yml` 中的设置对应。
+配置文件在 `src/main/resources/application.yml`，连接信息与密码已改为环境变量（`${ENV_VAR:默认值}`）。启动前须设置 `MYSQL_PASSWORD`、`REDIS_PASSWORD`、`MINIO_SECRET_KEY`、`MQTT_PASSWORD`、`TDENGINE_PASSWORD`、`JWT_SECRET`，其余变量带本地默认值，详见文件头部注释。
 
 ### 3. 启动前端
 
@@ -56,7 +56,7 @@ npm install
 npm run dev
 ```
 
-访问 http://localhost:5173 。注意：`src/utils/leafletTdt.ts` 中的天地图 token 需替换为自己的密钥。
+访问 http://localhost:5173 。天地图密钥通过前端环境变量 `VITE_TIANDITU_TK` 配置：复制 `position-web/.env.example` 为 `.env` 并填入自己的密钥（`.env` 已被 git 忽略，不会提交）。
 
 **前端工程化**（Vue3 + TypeScript + Vite）：
 
