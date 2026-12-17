@@ -37,7 +37,7 @@ cd deploy
 docker compose up -d
 ```
 
-首次启动会自动建库建表、创建 MinIO 桶。端口：MySQL 3306 / Redis 6379 / MinIO 9000,9001 / Kafka 9092 / EMQX 1883,18083 / TDengine 6030,6041。
+首次启动会自动建库建表、创建 MinIO 桶。端口：MySQL 3307→容器 3306 / Redis 6379 / MinIO 9000,9001 / Kafka 9092 / EMQX 1883,18083 / TDengine 6030,6041。MySQL 映射到宿主机 3307 以避免与本机 3306 冲突。
 
 ### 2. 启动后端
 
@@ -46,7 +46,7 @@ cd position-server
 ./mvnw spring-boot:run        # Windows 用 mvnw.cmd spring-boot:run
 ```
 
-配置文件在 `src/main/resources/application.yml`，连接信息与密码已改为环境变量（`${ENV_VAR:默认值}`）。启动前须设置 `MYSQL_PASSWORD`、`REDIS_PASSWORD`、`MINIO_SECRET_KEY`、`MQTT_PASSWORD`、`TDENGINE_PASSWORD`，其余变量带本地默认值（`JWT_SECRET` 本地有开发默认值，生产环境必须通过环境变量覆盖），详见文件头部注释。
+配置文件在 `src/main/resources/application.yml`，连接信息与密码已改为环境变量（`${ENV_VAR:默认值}`）。启动前须设置 `MYSQL_PASSWORD`、`REDIS_PASSWORD`、`MINIO_SECRET_KEY`、`MQTT_PASSWORD`、`TDENGINE_PASSWORD`，其余变量带本地默认值（`JWT_SECRET` 本地有开发默认值，生产环境必须通过环境变量覆盖），详见文件头部注释。使用 docker compose 的 MySQL 时还需设置 `MYSQL_PORT=3307`（对应 compose 中的端口映射）。
 
 ### 3. 启动前端
 
