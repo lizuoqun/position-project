@@ -56,7 +56,7 @@ npm install
 npm run dev
 ```
 
-访问 http://localhost:5173 。天地图密钥通过前端环境变量 `VITE_TIANDITU_TK` 配置：复制 `position-web/.env.example` 为 `.env` 并填入自己的密钥（`.env` 已被 git 忽略，不会提交）。
+访问 http://localhost:6173 。天地图密钥通过前端环境变量 `VITE_TIANDITU_TK` 配置：复制 `position-web/.env.example` 为 `.env` 并填入自己的密钥（`.env` 已被 git 忽略，不会提交）。
 
 **前端工程化**（Vue3 + TypeScript + Vite）：
 
