@@ -1,14 +1,19 @@
 # ============================================================
 # 设备位置上报与实时监控平台 —— Spring Boot 接入配置
-# 版本: v0.1  日期: 2026-12-17
+# 版本: v0.2  日期: 2026-12-17
 # 对应 Spring Boot 3.x, 放入 src/main/resources/application.yml
-# 敏感信息(密码/密钥)生产环境请用环境变量或配置中心替换
+#
+# 全部环境相关配置已改为环境变量: ${ENV_VAR:默认值}
+# 启动前必须通过环境变量注入的敏感项（无默认值, 缺失会启动失败）:
+#   MYSQL_PASSWORD  REDIS_PASSWORD  MINIO_SECRET_KEY
+#   MQTT_PASSWORD   TDENGINE_PASSWORD  JWT_SECRET
+# 其余变量均带本地开发默认值, 可在部署时按需覆盖
 # ============================================================
 
 server:
-  port: 8080
+  port: ${SERVER_PORT:8080}
   servlet:
-    context-path: /api
+    context-path: ${SERVER_CONTEXT_PATH:/api}
 
 spring:
   application:
@@ -19,37 +24,37 @@ spring:
   # ------------------------------
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
-    url: jdbc:mysql://localhost:3306/position_platform?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
-    username: root
-    password: root123456
+    url: "jdbc:mysql://${MYSQL_HOST:localhost}:${MYSQL_PORT:3306}/${MYSQL_DATABASE:position_platform}?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true"
+    username: ${MYSQL_USERNAME:root}
+    password: ${MYSQL_PASSWORD}
     hikari:
-      maximum-pool-size: 20
-      minimum-idle: 5
-      connection-timeout: 30000
+      maximum-pool-size: ${MYSQL_POOL_MAX_SIZE:20}
+      minimum-idle: ${MYSQL_POOL_MIN_IDLE:5}
+      connection-timeout: ${MYSQL_CONNECTION_TIMEOUT:30000}
 
   # ------------------------------
   # Redis (Spring Boot 3 用 spring.data.redis)
   # ------------------------------
   data:
     redis:
-      host: localhost
-      port: 6379
-      password: redis123456
-      database: 0
-      timeout: 3000ms
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD}
+      database: ${REDIS_DATABASE:0}
+      timeout: ${REDIS_TIMEOUT:3000ms}
       lettuce:
         pool:
-          max-active: 20
-          max-idle: 10
-          min-idle: 2
+          max-active: ${REDIS_POOL_MAX_ACTIVE:20}
+          max-idle: ${REDIS_POOL_MAX_IDLE:10}
+          min-idle: ${REDIS_POOL_MIN_IDLE:2}
 
   # ------------------------------
   # Kafka 消费者(位置上报消费)
   # ------------------------------
   kafka:
-    bootstrap-servers: localhost:9092
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
     consumer:
-      group-id: position-consumer-group
+      group-id: ${KAFKA_CONSUMER_GROUP:position-consumer-group}
       auto-offset-reset: latest
       enable-auto-commit: false   # 手动提交, 保证消费可靠性
       key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
@@ -64,8 +69,8 @@ spring:
   # ------------------------------
   servlet:
     multipart:
-      max-file-size: 20MB
-      max-request-size: 20MB
+      max-file-size: ${UPLOAD_MAX_FILE_SIZE:20MB}
+      max-request-size: ${UPLOAD_MAX_REQUEST_SIZE:20MB}
 
 # ------------------------------
 # MyBatis-Plus (按实际 ORM 调整)
@@ -85,16 +90,16 @@ mybatis-plus:
 # MinIO 对象存储
 # ------------------------------
 minio:
-  endpoint: http://localhost:9000        # 内网 API 地址
-  # public-endpoint: https://file.example.com  # 对外访问域名(如有 CDN/反代)
-  access-key: minioadmin
-  secret-key: minioadmin123
+  endpoint: ${MINIO_ENDPOINT:http://localhost:9000}        # 内网 API 地址
+  # public-endpoint: ${MINIO_PUBLIC_ENDPOINT:}              # 对外访问域名(如有 CDN/反代)
+  access-key: ${MINIO_ACCESS_KEY:minioadmin}
+  secret-key: ${MINIO_SECRET_KEY}
   buckets:
-    avatar: avatar           # 头像(公开读)
-    device: device           # 设备图片(私有)
-    attachment: attachment   # 附件(私有)
+    avatar: ${MINIO_BUCKET_AVATAR:avatar}             # 头像(公开读)
+    device: ${MINIO_BUCKET_DEVICE:device}             # 设备图片(私有)
+    attachment: ${MINIO_BUCKET_ATTACHMENT:attachment} # 附件(私有)
   # 对象命名规则: {bizType}/{yyyy}/{MM}/{uuid}.{ext}
-  presign-expiry-seconds: 3600   # 私有桶预签名URL有效期(秒)
+  presign-expiry-seconds: ${MINIO_PRESIGN_EXPIRY_SECONDS:3600}   # 私有桶预签名URL有效期(秒)
 
 # ------------------------------
 # MQTT (设备上报, 通过 EMQX)
@@ -102,52 +107,52 @@ minio:
 #         此处配置用于后端主动下发指令或订阅调试(可选)
 # ------------------------------
 mqtt:
-  broker-url: tcp://localhost:1883
-  client-id: position-server-${server.port}
-  username: server
-  password: server123456
+  broker-url: ${MQTT_BROKER_URL:tcp://localhost:1883}
+  client-id: ${MQTT_CLIENT_ID:position-server-${server.port:8080}}
+  username: ${MQTT_USERNAME:server}
+  password: ${MQTT_PASSWORD}
   # 上报主题: device/{deviceNo}/location
   topic:
-    report: device/+/location
+    report: ${MQTT_TOPIC_REPORT:device/+/location}
 
 # ------------------------------
 # TDengine 时序库 (RESTful 方式, JDBC 驱动)
 # ------------------------------
 tdengine:
-  url: jdbc:TAOS-RS://localhost:6041/position_ts?user=root&password=taosdata&timezone=Asia/Shanghai
+  url: "jdbc:TAOS-RS://${TDENGINE_HOST:localhost}:${TDENGINE_PORT:6041}/${TDENGINE_DATABASE:position_ts}?user=${TDENGINE_USERNAME:root}&password=${TDENGINE_PASSWORD}&timezone=Asia/Shanghai"
   driver-class-name: com.taosdata.jdbc.rs.RestfulDriver
-  username: root
-  password: taosdata
-  keep-days: 365
+  username: ${TDENGINE_USERNAME:root}
+  password: ${TDENGINE_PASSWORD}
+  keep-days: ${TDENGINE_KEEP_DAYS:365}
 
 # ------------------------------
 # JWT 认证
 # ------------------------------
 jwt:
-  secret: change-this-to-a-long-random-secret-key-in-production
-  access-token-expire-seconds: 7200       # 访问令牌 2 小时
-  refresh-token-expire-seconds: 604800    # 刷新令牌 7 天
+  secret: ${JWT_SECRET}
+  access-token-expire-seconds: ${JWT_ACCESS_TOKEN_EXPIRE_SECONDS:7200}       # 访问令牌 2 小时
+  refresh-token-expire-seconds: ${JWT_REFRESH_TOKEN_EXPIRE_SECONDS:604800}   # 刷新令牌 7 天
 
 # ------------------------------
 # SSE 实时推送
 # ------------------------------
 push:
   sse:
-    heartbeat-interval-ms: 15000   # 心跳间隔, 防止连接被代理断开
-    push-interval-ms: 1000         # 位置推送节流间隔(高频上报聚合后推)
+    heartbeat-interval-ms: ${SSE_HEARTBEAT_INTERVAL_MS:15000}   # 心跳间隔, 防止连接被代理断开
+    push-interval-ms: ${SSE_PUSH_INTERVAL_MS:1000}              # 位置推送节流间隔(高频上报聚合后推)
 
 # ------------------------------
 # 字典缓存
 # ------------------------------
 dict:
-  cache-expire-seconds: 3600
+  cache-expire-seconds: ${DICT_CACHE_EXPIRE_SECONDS:3600}
 
 # ============================================================
 # 日志
 # ============================================================
 logging:
   level:
-    root: INFO
-    com.example.position: DEBUG
+    root: ${LOG_LEVEL_ROOT:INFO}
+    com.example.position: ${LOG_LEVEL_APP:DEBUG}
   pattern:
     dateformat: yyyy-MM-dd HH:mm:ss.SSS
