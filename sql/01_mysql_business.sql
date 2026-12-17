@@ -6,6 +6,11 @@
 -- 环境: MySQL 8.0+  字符集 utf8mb4  引擎 InnoDB
 -- ============================================================
 
+-- 关键: 必须显式声明客户端字符集为 utf8mb4!
+-- 否则用 mysql 命令行/某些图形工具导入时, 客户端默认 latin1 会把
+-- 本文件的 UTF-8 中文按 latin1 重新编码, 导致库里出现 "ç¦»çº¿" 这类双重编码乱码。
+SET NAMES utf8mb4;
+
 CREATE DATABASE IF NOT EXISTS `position_platform`
   DEFAULT CHARACTER SET utf8mb4
   DEFAULT COLLATE utf8mb4_general_ci;

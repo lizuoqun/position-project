@@ -1,9 +1,12 @@
 <template>
-  <div class="app-layout">
+  <div class="flex h-screen flex-col overflow-hidden bg-[#f0f4f9]">
     <AppHeader :collapsed="collapsed" @toggle="toggleCollapse" />
-    <div class="app-body">
+    <div class="flex min-h-0 flex-1">
       <AppSidebar :collapsed="collapsed" />
-      <main class="app-main" :class="{ 'is-bleed': isFullBleed }">
+      <main
+        class="min-w-0 flex-1 bg-[#f0f4f9]"
+        :class="isFullBleed ? 'flex flex-col overflow-hidden' : 'overflow-auto p-4'"
+      >
         <router-view />
       </main>
     </div>
@@ -25,31 +28,3 @@ function toggleCollapse() {
   localStorage.setItem(SIDEBAR_KEY, collapsed.value ? '1' : '0')
 }
 </script>
-
-<style scoped>
-.app-layout {
-  display: flex;
-  flex-direction: column;
-  height: 100vh;
-  overflow: hidden;
-  background: #f0f4f9;
-}
-.app-body {
-  flex: 1;
-  display: flex;
-  min-height: 0;
-}
-.app-main {
-  flex: 1;
-  min-width: 0;
-  padding: 16px;
-  overflow: auto;
-  background: #f0f4f9;
-}
-.app-main.is-bleed {
-  padding: 0;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-}
-</style>

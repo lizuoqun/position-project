@@ -1,7 +1,12 @@
 <template>
   <!-- 图标内容来自本地 src/assets/icons 的静态 svg，可信内容 -->
-  <!-- eslint-disable-next-line vue/no-v-html -->
-  <span class="svg-icon" :style="{ width: iconSize, height: iconSize }" v-html="svgContent" />
+  <!-- eslint-disable vue/no-v-html -->
+  <span
+    class="inline-block shrink-0 align-middle leading-none [&_svg]:block [&_svg]:h-full [&_svg]:w-full"
+    :style="{ width: iconSize, height: iconSize }"
+    v-html="svgContent"
+  />
+  <!-- eslint-enable vue/no-v-html -->
 </template>
 
 <script setup lang="ts">
@@ -35,17 +40,3 @@ const syncIcon = async (name: string) => {
 
 watch(() => props.name, syncIcon, { immediate: true })
 </script>
-
-<style scoped>
-.svg-icon {
-  display: inline-block;
-  flex-shrink: 0;
-  line-height: 1;
-  vertical-align: middle;
-}
-.svg-icon :deep(svg) {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-</style>

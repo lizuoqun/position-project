@@ -67,6 +67,30 @@ const routes: RouteRecordRaw[] = [
         name: 'OperLog',
         component: () => import('@/views/oper-log/index.vue'),
         meta: { title: '操作日志', icon: 'Document' }
+      },
+      {
+        path: 'system/user',
+        name: 'SysUser',
+        component: () => import('@/views/system/user/index.vue'),
+        meta: { title: '用户管理', icon: 'User' }
+      },
+      {
+        path: 'system/role',
+        name: 'SysRole',
+        component: () => import('@/views/system/role/index.vue'),
+        meta: { title: '角色管理', icon: 'UserFilled' }
+      },
+      {
+        path: 'system/permission',
+        name: 'SysPermission',
+        component: () => import('@/views/system/permission/index.vue'),
+        meta: { title: '权限管理', icon: 'Lock' }
+      },
+      {
+        path: 'system/dict',
+        name: 'SysDict',
+        component: () => import('@/views/system/dict/index.vue'),
+        meta: { title: '字典管理', icon: 'Collection' }
       }
     ]
   },

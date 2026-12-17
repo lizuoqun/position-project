@@ -24,6 +24,17 @@ export const menuItems: MenuItem[] = [
       { path: '/login-log', title: '登录日志', icon: 'Tickets' },
       { path: '/oper-log', title: '操作日志', icon: 'Notebook' }
     ]
+  },
+  {
+    path: '/system',
+    title: '系统管理',
+    icon: 'Setting',
+    children: [
+      { path: '/system/user', title: '用户管理', icon: 'User' },
+      { path: '/system/role', title: '角色管理', icon: 'UserFilled' },
+      { path: '/system/permission', title: '权限管理', icon: 'Lock' },
+      { path: '/system/dict', title: '字典管理', icon: 'Collection' }
+    ]
   }
 ]
 

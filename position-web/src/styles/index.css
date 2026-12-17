@@ -1,8 +1,36 @@
-/* 全局样式占位 */
-:root {
-  --el-color-primary: #409eff;
+@import 'tailwindcss';
+
+/* 自定义动画（对应工具类: animate-rise / animate-spin-slow） */
+@theme {
+  --animate-rise: rise 0.45s ease both;
+  --animate-spin-slow: spin-slow 24s linear infinite;
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(16px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  @keyframes spin-slow {
+    to {
+      transform: rotate(360deg);
+    }
+  }
 }
 
-.page-container {
-  padding: 16px;
+@layer base {
+  html,
+  body,
+  #app {
+    height: 100%;
+  }
+
+  :root {
+    --el-color-primary: #409eff;
+  }
 }

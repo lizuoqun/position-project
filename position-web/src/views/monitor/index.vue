@@ -1,14 +1,18 @@
 <template>
-  <div class="monitor">
-    <div ref="mapEl" class="map"></div>
+  <div class="relative min-h-0 w-full flex-1">
+    <div ref="mapEl" class="absolute inset-0"></div>
 
     <!-- 地图左上角浮层说明 -->
-    <div class="monitor-tip">
-      <div class="tip-title">
-        <el-icon><Location /></el-icon>
+    <div
+      class="pointer-events-none absolute top-4 left-14 z-[500] max-w-[300px] rounded-[10px] bg-[rgba(255,255,255,0.92)] px-4 py-3 shadow-[0_6px_20px_rgba(15,23,42,0.14)] backdrop-blur-[6px]"
+    >
+      <div class="flex items-center gap-1.5 text-sm font-semibold text-[#0f172a]">
+        <el-icon class="text-[#2563eb]!"><Location /></el-icon>
         <span>实时监控</span>
       </div>
-      <p>设备位置将在此实时刷新，接入 MQTT 上报与 SSE 推送后生效</p>
+      <p class="mt-1.5 text-xs leading-[1.6] text-[#64748b]">
+        设备位置将在此实时刷新，接入 MQTT 上报与 SSE 推送后生效
+      </p>
     </div>
   </div>
 </template>
@@ -44,46 +48,3 @@ onUnmounted(() => {
   map = null
 })
 </script>
-
-<style scoped>
-.monitor {
-  position: relative;
-  flex: 1;
-  min-height: 0;
-  width: 100%;
-}
-.map {
-  position: absolute;
-  inset: 0;
-}
-.monitor-tip {
-  position: absolute;
-  z-index: 500;
-  top: 16px;
-  left: 56px;
-  max-width: 300px;
-  padding: 12px 16px;
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.92);
-  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.14);
-  backdrop-filter: blur(6px);
-  pointer-events: none;
-}
-.tip-title {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 14px;
-  font-weight: 600;
-  color: #0f172a;
-}
-.tip-title .el-icon {
-  color: #2563eb;
-}
-.monitor-tip p {
-  margin: 6px 0 0;
-  font-size: 12px;
-  line-height: 1.6;
-  color: #64748b;
-}
-</style>

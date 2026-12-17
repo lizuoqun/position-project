@@ -1,25 +1,20 @@
 <template>
-  <div class="log-page">
-    <section class="page-intro">
-      <div>
-        <h2 class="page-title">操作日志</h2>
-        <p class="page-desc">记录系统关键操作，支持按操作人、模块、操作类型、结果与时间范围检索</p>
-      </div>
-      <div class="page-total">
-        <span class="total-label">共</span>
-        <span class="total-num">{{ total }}</span>
-        <span class="total-label">条记录</span>
-      </div>
-    </section>
-
-    <section class="filter-card">
-      <el-form :inline="true" :model="query" class="filter-form" @submit.prevent="handleSearch">
+  <div class="flex h-full min-h-0 flex-col gap-4">
+    <section
+      class="rounded-xl border border-[#eef2f7] bg-white px-[18px] py-4 shadow-[0_2px_10px_rgba(15,23,42,0.04)]"
+    >
+      <el-form
+        :inline="true"
+        :model="query"
+        class="flex flex-wrap items-center gap-x-4 gap-y-3 [&_.el-form-item]:m-0!"
+        @submit.prevent="handleSearch"
+      >
         <el-form-item label="操作人">
           <el-input
             v-model="query.username"
             placeholder="请输入账号"
             clearable
-            class="w-150"
+            class="w-[150px]!"
             @keyup.enter="handleSearch"
           />
         </el-form-item>
@@ -28,7 +23,7 @@
             v-model="query.module"
             placeholder="请输入模块"
             clearable
-            class="w-150"
+            class="w-[150px]!"
             @keyup.enter="handleSearch"
           />
         </el-form-item>
@@ -37,12 +32,12 @@
             v-model="query.type"
             placeholder="如：新增/修改"
             clearable
-            class="w-150"
+            class="w-[150px]!"
             @keyup.enter="handleSearch"
           />
         </el-form-item>
         <el-form-item label="结果">
-          <el-select v-model="query.status" placeholder="全部" clearable class="w-110">
+          <el-select v-model="query.status" placeholder="全部" clearable class="w-[110px]!">
             <el-option label="成功" :value="1" />
             <el-option label="失败" :value="0" />
           </el-select>
@@ -55,7 +50,7 @@
             start-placeholder="开始时间"
             end-placeholder="结束时间"
             value-format="YYYY-MM-DD HH:mm:ss"
-            class="w-360"
+            class="w-[360px]!"
           />
         </el-form-item>
         <el-form-item>
@@ -65,57 +60,63 @@
       </el-form>
     </section>
 
-    <section class="table-card">
-      <el-table v-loading="loading" :data="list" stripe empty-text="暂无操作日志">
-        <el-table-column label="时间" width="180">
-          <template #default="{ row }">
-            <span class="mono-text">{{ formatTime(row.operTime) }}</span>
-          </template>
-        </el-table-column>
-        <el-table-column prop="username" label="操作人" width="120" show-overflow-tooltip>
-          <template #default="{ row }">{{ row.username || '-' }}</template>
-        </el-table-column>
-        <el-table-column prop="module" label="模块" width="120" show-overflow-tooltip>
-          <template #default="{ row }">{{ row.module || '-' }}</template>
-        </el-table-column>
-        <el-table-column label="类型" width="100">
-          <template #default="{ row }">
-            <el-tag v-if="row.type" type="info" effect="plain">{{ row.type }}</el-tag>
-            <span v-else>-</span>
-          </template>
-        </el-table-column>
-        <el-table-column prop="description" label="描述" min-width="180" show-overflow-tooltip>
-          <template #default="{ row }">{{ row.description || '-' }}</template>
-        </el-table-column>
-        <el-table-column prop="method" label="请求方法" width="110" show-overflow-tooltip>
-          <template #default="{ row }">{{ row.method || '-' }}</template>
-        </el-table-column>
-        <el-table-column prop="requestUrl" label="请求地址" min-width="220" show-overflow-tooltip>
-          <template #default="{ row }">{{ row.requestUrl || '-' }}</template>
-        </el-table-column>
-        <el-table-column prop="ip" label="IP" width="140" show-overflow-tooltip>
-          <template #default="{ row }">{{ row.ip || '-' }}</template>
-        </el-table-column>
-        <el-table-column label="耗时" width="100" align="right">
-          <template #default="{ row }">
-            <span class="mono-text">{{ row.costMs != null ? `${row.costMs} ms` : '-' }}</span>
-          </template>
-        </el-table-column>
-        <el-table-column label="结果" width="90">
-          <template #default="{ row }">
-            <el-tag :type="statusTagType(row.status)" effect="light">
-              {{ statusLabel(row.status) }}
-            </el-tag>
-          </template>
-        </el-table-column>
-        <el-table-column label="操作" width="90" fixed="right">
-          <template #default="{ row }">
-            <el-button link type="primary" @click="openDetail(row)">详情</el-button>
-          </template>
-        </el-table-column>
-      </el-table>
+    <section
+      class="flex min-h-0 flex-1 flex-col rounded-xl border border-[#eef2f7] bg-white px-[18px] py-4 shadow-[0_2px_10px_rgba(15,23,42,0.04)]"
+    >
+      <div class="min-h-0 flex-1">
+        <el-table v-loading="loading" :data="list" height="100%" stripe empty-text="暂无操作日志">
+          <el-table-column label="时间" width="180">
+            <template #default="{ row }">
+              <span class="text-[#334155] tabular-nums">{{ formatTime(row.operTime) }}</span>
+            </template>
+          </el-table-column>
+          <el-table-column prop="username" label="操作人" width="120" show-overflow-tooltip>
+            <template #default="{ row }">{{ row.username || '-' }}</template>
+          </el-table-column>
+          <el-table-column prop="module" label="模块" width="120" show-overflow-tooltip>
+            <template #default="{ row }">{{ row.module || '-' }}</template>
+          </el-table-column>
+          <el-table-column label="类型" width="100">
+            <template #default="{ row }">
+              <el-tag v-if="row.type" type="info" effect="plain">{{ row.type }}</el-tag>
+              <span v-else>-</span>
+            </template>
+          </el-table-column>
+          <el-table-column prop="description" label="描述" min-width="180" show-overflow-tooltip>
+            <template #default="{ row }">{{ row.description || '-' }}</template>
+          </el-table-column>
+          <el-table-column prop="method" label="请求方法" width="110" show-overflow-tooltip>
+            <template #default="{ row }">{{ row.method || '-' }}</template>
+          </el-table-column>
+          <el-table-column prop="requestUrl" label="请求地址" min-width="220" show-overflow-tooltip>
+            <template #default="{ row }">{{ row.requestUrl || '-' }}</template>
+          </el-table-column>
+          <el-table-column prop="ip" label="IP" width="140" show-overflow-tooltip>
+            <template #default="{ row }">{{ row.ip || '-' }}</template>
+          </el-table-column>
+          <el-table-column label="耗时" width="100" align="right">
+            <template #default="{ row }">
+              <span class="text-[#334155] tabular-nums">{{
+                row.costMs != null ? `${row.costMs} ms` : '-'
+              }}</span>
+            </template>
+          </el-table-column>
+          <el-table-column label="结果" width="90">
+            <template #default="{ row }">
+              <el-tag :type="statusTagType(row.status)" effect="light">
+                {{ statusLabel(row.status) }}
+              </el-tag>
+            </template>
+          </el-table-column>
+          <el-table-column label="操作" width="90" fixed="right">
+            <template #default="{ row }">
+              <el-button link type="primary" @click="openDetail(row)">详情</el-button>
+            </template>
+          </el-table-column>
+        </el-table>
+      </div>
 
-      <div class="table-foot">
+      <div class="mt-4 flex shrink-0 justify-end">
         <el-pagination
           v-model:current-page="pageNum"
           v-model:page-size="pageSize"
@@ -138,7 +139,7 @@
           </el-descriptions-item>
           <el-descriptions-item label="操作人">
             {{ currentRow.username || '-' }}
-            <span v-if="currentRow.userId != null" class="sub-text">
+            <span v-if="currentRow.userId != null" class="ml-2 text-xs text-[#94a3b8]">
               （用户 ID：{{ currentRow.userId }}）
             </span>
           </el-descriptions-item>
@@ -152,25 +153,29 @@
             {{ currentRow.method || '-' }}
           </el-descriptions-item>
           <el-descriptions-item label="请求地址">
-            <span class="break-text">{{ currentRow.requestUrl || '-' }}</span>
+            <span class="break-all">{{ currentRow.requestUrl || '-' }}</span>
           </el-descriptions-item>
           <el-descriptions-item label="IP 地址">{{ currentRow.ip || '-' }}</el-descriptions-item>
           <el-descriptions-item label="User-Agent">
-            <span class="break-text">{{ currentRow.userAgent || '-' }}</span>
+            <span class="break-all">{{ currentRow.userAgent || '-' }}</span>
           </el-descriptions-item>
           <el-descriptions-item label="结果 / 耗时">
             <el-tag :type="statusTagType(currentRow.status)" effect="light">
               {{ statusLabel(currentRow.status) }}
             </el-tag>
-            <span class="sub-text">
+            <span class="ml-2 text-xs text-[#94a3b8]">
               {{ currentRow.costMs != null ? `${currentRow.costMs} ms` : '-' }}
             </span>
           </el-descriptions-item>
           <el-descriptions-item label="请求参数">
-            <pre class="param-pre">{{ formatJson(currentRow.requestParam) }}</pre>
+            <pre
+              class="m-0 max-h-[220px] overflow-auto rounded-lg border border-[#eef2f7] bg-[#f8fafc] px-3 py-2.5 text-xs leading-[1.6] break-all whitespace-pre-wrap text-[#334155]"
+              >{{ formatJson(currentRow.requestParam) }}</pre>
           </el-descriptions-item>
           <el-descriptions-item label="错误信息">
-            <pre class="param-pre error-pre">{{ currentRow.errorMsg || '-' }}</pre>
+            <pre
+              class="m-0 max-h-[220px] overflow-auto rounded-lg border border-[#fee2e2] bg-[#fef2f2] px-3 py-2.5 text-xs leading-[1.6] break-all whitespace-pre-wrap text-[#dc2626]"
+              >{{ currentRow.errorMsg || '-' }}</pre>
           </el-descriptions-item>
         </el-descriptions>
       </template>
@@ -289,118 +294,3 @@ function handlePageChange(page: number) {
 
 onMounted(fetchList)
 </script>
-
-<style scoped>
-.log-page {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-.page-intro {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 18px 22px;
-  border-radius: 12px;
-  border: 1px solid #eef2f7;
-  background:
-    radial-gradient(420px 180px at 92% 0%, rgba(56, 189, 248, 0.16), transparent 70%), #fff;
-  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
-}
-.page-title {
-  margin: 0 0 6px;
-  font-size: 18px;
-  font-weight: 600;
-  color: #0f172a;
-}
-.page-desc {
-  margin: 0;
-  font-size: 13px;
-  color: #64748b;
-}
-.page-total {
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-  white-space: nowrap;
-}
-.total-label {
-  font-size: 12px;
-  color: #94a3b8;
-}
-.total-num {
-  font-size: 24px;
-  font-weight: 700;
-  line-height: 1;
-  color: #2563eb;
-}
-.filter-card {
-  padding: 16px 18px;
-  border-radius: 12px;
-  border: 1px solid #eef2f7;
-  background: #fff;
-  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
-}
-.filter-form {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px 16px;
-}
-.filter-form :deep(.el-form-item) {
-  margin: 0;
-}
-.w-110 {
-  width: 110px;
-}
-.w-150 {
-  width: 150px;
-}
-.w-360 {
-  width: 360px;
-}
-.table-card {
-  padding: 16px 18px;
-  border-radius: 12px;
-  border: 1px solid #eef2f7;
-  background: #fff;
-  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
-}
-.table-foot {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: 16px;
-}
-.mono-text {
-  font-variant-numeric: tabular-nums;
-  color: #334155;
-}
-.sub-text {
-  margin-left: 8px;
-  font-size: 12px;
-  color: #94a3b8;
-}
-.break-text {
-  word-break: break-all;
-}
-.param-pre {
-  margin: 0;
-  max-height: 220px;
-  overflow: auto;
-  padding: 10px 12px;
-  border-radius: 8px;
-  background: #f8fafc;
-  border: 1px solid #eef2f7;
-  font-size: 12px;
-  line-height: 1.6;
-  color: #334155;
-  white-space: pre-wrap;
-  word-break: break-all;
-}
-.error-pre {
-  color: #dc2626;
-  background: #fef2f2;
-  border-color: #fee2e2;
-}
-</style>

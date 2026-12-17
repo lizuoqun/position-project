@@ -9,16 +9,19 @@ if (!TDT_TOKEN) {
 }
 
 const buildTdtUrl = (layer: string) =>
-  `https://t{0-7}.tianditu.gov.cn/${layer}_w/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0` +
+  `https://t{s}.tianditu.gov.cn/${layer}_w/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0` +
   `&LAYER=${layer}&STYLE=default&TILEMATRIXSET=w&FORMAT=tiles` +
   `&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}&tk=${TDT_TOKEN}`
 
 const tdtVec = L.tileLayer(buildTdtUrl('vec'), {
   maxZoom: 18,
-  attribution: '地图数据 © 天地图'
+  subdomains: '01234567'
 })
 
-const tdtAnno = L.tileLayer(buildTdtUrl('cva'), { maxZoom: 18 })
+const tdtAnno = L.tileLayer(buildTdtUrl('cva'), {
+  maxZoom: 18,
+  subdomains: '01234567'
+})
 
 /** 创建天地图底图实例 */
 export function createMap(

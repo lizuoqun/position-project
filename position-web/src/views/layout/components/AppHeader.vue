@@ -1,8 +1,10 @@
 <template>
-  <header class="app-header">
-    <div class="header-left">
+  <header
+    class="relative z-10 flex h-[60px] shrink-0 items-center justify-between bg-white pr-5 pl-3 shadow-[0_1px_4px_rgba(15,23,42,0.08)]"
+  >
+    <div class="flex min-w-0 items-center">
       <button
-        class="collapse-btn"
+        class="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border-none bg-transparent text-[#64748b] transition-colors duration-[0.18s] hover:bg-[#f1f5f9] hover:text-[#2563eb]"
         type="button"
         :title="collapsed ? '展开菜单' : '收起菜单'"
         @click="emit('toggle')"
@@ -13,15 +15,19 @@
         </el-icon>
       </button>
 
-      <div class="brand">
-        <SvgIcon name="logo" :size="34" class="brand-logo" />
-        <div class="brand-text">
-          <span class="brand-title">设备位置实时监控平台</span>
-          <span class="brand-sub">DEVICE POSITION MONITOR</span>
+      <div class="flex items-center gap-2.5 border-r border-[#e2e8f0] pr-5 pl-1.5">
+        <SvgIcon name="logo" :size="34" class="drop-shadow-[0_4px_10px_rgba(37,99,235,0.35)]" />
+        <div class="flex flex-col leading-[1.25] whitespace-nowrap">
+          <span class="text-base font-bold tracking-[0.02em] text-[#0f172a] max-[640px]:text-sm"
+            >设备位置实时监控平台</span
+          >
+          <span class="text-[10px] tracking-[0.18em] text-[#94a3b8] max-[640px]:hidden"
+            >DEVICE POSITION MONITOR</span
+          >
         </div>
       </div>
 
-      <el-breadcrumb class="breadcrumb" separator="/">
+      <el-breadcrumb class="ml-5! max-[960px]:hidden!" separator="/">
         <el-breadcrumb-item :to="{ path: '/home' }">首页</el-breadcrumb-item>
         <el-breadcrumb-item v-for="(title, idx) in trail" :key="idx">
           {{ title }}
@@ -29,17 +35,26 @@
       </el-breadcrumb>
     </div>
 
-    <div class="header-right">
+    <div class="flex items-center">
       <el-dropdown trigger="click" @command="handleCommand">
-        <div class="user-box">
-          <el-avatar :size="32" :src="userStore.userInfo.avatar" class="user-avatar">
+        <div
+          class="flex cursor-pointer items-center gap-2.5 rounded-[10px] px-2.5 py-1.5 transition-colors duration-[0.18s] hover:bg-[#f1f5f9]"
+        >
+          <el-avatar
+            :size="32"
+            :src="userStore.userInfo.avatar"
+            class="shrink-0 bg-[linear-gradient(135deg,#38bdf8_0%,#2563eb_100%)]! font-semibold text-white"
+          >
             {{ avatarText }}
           </el-avatar>
-          <div class="user-meta">
-            <span class="user-name">{{ displayName }}</span>
-            <span class="user-role">在线</span>
+          <div class="flex flex-col leading-[1.25] max-[640px]:hidden">
+            <span class="text-[13px] font-semibold text-[#1e293b]">{{ displayName }}</span>
+            <span
+              class="text-[11px] text-[#10b981] before:mr-1 before:inline-block before:h-1.5 before:w-1.5 before:rounded-full before:bg-[#10b981] before:align-[1px] before:content-['']"
+              >在线</span
+            >
           </div>
-          <el-icon class="user-arrow"><ArrowDown /></el-icon>
+          <el-icon class="text-xs! text-[#94a3b8]!"><ArrowDown /></el-icon>
         </div>
         <template #dropdown>
           <el-dropdown-menu>
@@ -97,137 +112,3 @@ function handleCommand(command: string) {
     })
 }
 </script>
-
-<style scoped>
-.app-header {
-  position: relative;
-  z-index: 10;
-  height: 60px;
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 20px 0 12px;
-  background: #fff;
-  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08);
-}
-.header-left {
-  display: flex;
-  align-items: center;
-  min-width: 0;
-}
-.collapse-btn {
-  width: 36px;
-  height: 36px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: none;
-  border-radius: 8px;
-  background: transparent;
-  color: #64748b;
-  cursor: pointer;
-  transition: background 0.18s;
-}
-.collapse-btn:hover {
-  background: #f1f5f9;
-  color: #2563eb;
-}
-.brand {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 0 20px 0 6px;
-  border-right: 1px solid #e2e8f0;
-}
-.brand-logo {
-  filter: drop-shadow(0 4px 10px rgba(37, 99, 235, 0.35));
-}
-.brand-text {
-  display: flex;
-  flex-direction: column;
-  line-height: 1.25;
-  white-space: nowrap;
-}
-.brand-title {
-  font-size: 16px;
-  font-weight: 700;
-  color: #0f172a;
-  letter-spacing: 0.02em;
-}
-.brand-sub {
-  font-size: 10px;
-  color: #94a3b8;
-  letter-spacing: 0.18em;
-}
-.breadcrumb {
-  margin-left: 20px;
-}
-.header-right {
-  display: flex;
-  align-items: center;
-}
-.user-box {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 6px 10px;
-  border-radius: 10px;
-  cursor: pointer;
-  transition: background 0.18s;
-}
-.user-box:hover {
-  background: #f1f5f9;
-}
-.user-avatar {
-  flex-shrink: 0;
-  font-weight: 600;
-  color: #fff;
-  background: linear-gradient(135deg, #38bdf8 0%, #2563eb 100%);
-}
-.user-meta {
-  display: flex;
-  flex-direction: column;
-  line-height: 1.25;
-}
-.user-name {
-  font-size: 13px;
-  font-weight: 600;
-  color: #1e293b;
-}
-.user-role {
-  font-size: 11px;
-  color: #10b981;
-}
-.user-role::before {
-  content: '';
-  display: inline-block;
-  width: 6px;
-  height: 6px;
-  margin-right: 4px;
-  border-radius: 50%;
-  background: #10b981;
-  vertical-align: 1px;
-}
-.user-arrow {
-  font-size: 12px;
-  color: #94a3b8;
-}
-
-@media (max-width: 960px) {
-  .breadcrumb {
-    display: none;
-  }
-}
-@media (max-width: 640px) {
-  .brand-sub {
-    display: none;
-  }
-  .brand-title {
-    font-size: 14px;
-  }
-  .user-meta {
-    display: none;
-  }
-}
-</style>

@@ -1,5 +1,6 @@
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
+import tailwindcss from '@tailwindcss/vite'
 import AutoImport from 'unplugin-auto-import/vite'
 import { fileURLToPath, URL } from 'node:url'
 
@@ -7,6 +8,7 @@ import { fileURLToPath, URL } from 'node:url'
 export default defineConfig({
   plugins: [
     vue(),
+    tailwindcss(),
     // 自动导入 Vue / VueRouter / Pinia 常用 API，源码中无需手写 import
     AutoImport({
       imports: ['vue', 'vue-router', 'pinia'],

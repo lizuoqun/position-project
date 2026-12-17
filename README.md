@@ -1,5 +1,8 @@
 # 设备位置上报与实时监控平台
 
+> 文档版本：**v1.0（稳定版）**　｜　更新日期：2026-12-17
+> 实现状态：一期基础框架已落地（基础设施编排 + 后端认证 + 前端页面骨架），其余模块按《设备位置监控平台-项目规划方案.md》迭代。
+
 ## 项目结构
 
 ```
@@ -28,6 +31,26 @@ position-project/
 | 单点登录 | Redis sessionVersion + SSE kickout |
 | 通用 | 数据字典、全系统操作日志 |
 
+## 当前实现进度
+
+以下是当前代码已落地的部分，便于快速了解项目处于哪一阶段。
+
+**后端（`position-server`）**
+
+- 认证：`POST /api/auth/login`（账号密码登录、JWT 签发、登录日志记录、客户端 IP 解析）
+- 健康检查：`GET /api/health`
+- 基础设施：统一返回 `Result`、业务异常 `BusinessException`、全局异常处理 `GlobalExceptionHandler`
+- 数据层：`sys_user` / `device` / `sys_login_log` 实体与 Mapper、JWT 工具类 `JwtUtil`
+
+**前端（`position-web`）**
+
+- 路由与页面骨架：登录、首页、实时监控、轨迹回放、设备管理、数据大屏
+- 基础设施：路由守卫（未登录跳转）、Axios 请求封装、Pinia 用户状态
+- 静态资源：`SvgIcon` 图标组件（SVG 按需加载）
+- 说明：页面多为骨架/占位实现，数据交互与安全拦截将随后端模块推进逐步接入。
+
+> 尚未落地的模块（RBAC 与数据权限、MQTT→Kafka 消费链路、SSE 实时推送、操作日志切面、轨迹查询等）以规划方案为准，一期按链路顺序逐步补齐。
+
 ## 启动方式
 
 ### 1. 启动基础设施
@@ -37,7 +60,18 @@ cd deploy
 docker compose up -d
 ```
 
-首次启动会自动建库建表、创建对象存储桶。端口：MySQL 3307→容器 3306 / Redis 6379 / 对象存储 9000(S3 API),9001(控制台) / Kafka 9092 / EMQX 1883,18083 / TDengine 6030,6041。MySQL 映射到宿主机 3307 以避免与本机 3306 冲突。对象存储使用 SILO（MinIO 官方镜像已从 Docker Hub 下架，SILO 为兼容替代，环境变量与 S3 接口均一致）。
+首次启动会自动建库建表、创建对象存储桶。端口清单：
+
+| 服务 | 宿主机端口 | 说明 |
+| --- | --- | --- |
+| MySQL | 3307 → 容器 3306 | 映射到 3307 以避免与本机 3306 冲突 |
+| Redis | 6379 | — |
+| 对象存储（SILO） | 9000 / 9001 | S3 API / 管理控制台 |
+| Kafka | 9092 | KRaft 模式，免 Zookeeper |
+| EMQX | 1883 / 8083 / 8883 / 18083 | MQTT TCP / WebSocket / TLS / Dashboard（已关闭匿名登录） |
+| TDengine | 6030 / 6041 / 6042-6049 | Native / RESTful / RPC |
+
+对象存储使用 SILO（`pgsty/silo`）：MinIO 官方镜像已从 Docker Hub 下架，SILO 为兼容替代，`MINIO_ROOT_*` 环境变量、9000/9001 端口与 S3 接口均与 MinIO 一致；首次启动自动创建 `avatar`（公开读）、`device`、`attachment`（私有读）三个桶。
 
 ### 2. 启动后端
 
@@ -45,6 +79,8 @@ docker compose up -d
 cd position-server
 ./mvnw spring-boot:run        # Windows 用 mvnw.cmd spring-boot:run
 ```
+
+启动后访问 `http://localhost:8080/api/health` 应返回健康检查响应，即表示后端就绪。
 
 配置文件在 `src/main/resources/application.yml`，连接信息与密码均已支持环境变量覆盖（`${ENV_VAR:默认值}`），本地开发默认值已对齐 `deploy/docker-compose.yml`（MySQL 宿主机端口 3307，各密码与 compose 一致），直接启动即可连接 Docker 容器；生产环境请通过 `MYSQL_PASSWORD`、`REDIS_PASSWORD`、`MINIO_SECRET_KEY`、`MQTT_PASSWORD`、`TDENGINE_PASSWORD`、`JWT_SECRET` 等环境变量覆盖，详见文件头部注释。
 
@@ -57,6 +93,8 @@ npm run dev
 ```
 
 访问 http://localhost:6173 。天地图密钥通过前端环境变量 `VITE_TIANDITU_TK` 配置：复制 `position-web/.env.example` 为 `.env` 并填入自己的密钥（`.env` 已被 git 忽略，不会提交）。
+
+前端开发服务器已将 `/api` 代理到后端 `http://localhost:8080`，本地联调无需额外配置跨域。
 
 **前端工程化**（Vue3 + TypeScript + Vite）：
 

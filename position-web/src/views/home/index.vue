@@ -1,67 +1,91 @@
 <template>
-  <div class="home-page">
+  <div class="flex flex-col gap-4">
     <!-- 欢迎横幅 -->
-    <section class="welcome">
-      <div class="welcome-text">
-        <p class="welcome-hello">{{ greeting }}，{{ displayName }}</p>
-        <h2 class="welcome-title">欢迎使用设备位置实时监控平台</h2>
-        <p class="welcome-sub">实时掌握设备位置动态，轨迹查询、设备管理、越界告警一站搞定</p>
+    <section
+      class="flex items-center justify-between gap-5 rounded-[14px] bg-[radial-gradient(520px_240px_at_88%_10%,rgba(56,189,248,0.35),transparent_65%),linear-gradient(120deg,#0b2a4a_0%,#123f6e_55%,#0d5c8c_100%)] px-7 py-6 text-[#e8f1ff] shadow-[0_10px_24px_rgba(11,42,74,0.18)] max-[640px]:flex-col max-[640px]:items-start"
+    >
+      <div>
+        <p class="mb-1.5 text-[13px] tracking-[0.02em] text-[#9ec5ea]">
+          {{ greeting }}，{{ displayName }}
+        </p>
+        <h2 class="mb-2 text-[22px] font-bold tracking-[0.02em] text-white">
+          欢迎使用设备位置实时监控平台
+        </h2>
+        <p class="text-[13px] text-[#b6d4ee]">
+          实时掌握设备位置动态，轨迹查询、设备管理、越界告警一站搞定
+        </p>
       </div>
-      <div class="welcome-date">
-        <span class="date-day">{{ today }}</span>
-        <span class="date-week">{{ week }}</span>
+      <div class="flex flex-col items-end gap-1 whitespace-nowrap max-[640px]:items-start">
+        <span class="text-[18px] font-semibold text-white">{{ today }}</span>
+        <span class="text-xs text-[#9ec5ea]">{{ week }}</span>
       </div>
     </section>
 
     <!-- 数据概览（后端接口接入后替换为实时统计） -->
-    <section class="stat-grid">
-      <div v-for="item in stats" :key="item.label" class="stat-card">
-        <div class="stat-icon" :style="{ background: item.bg, color: item.color }">
+    <section class="grid grid-cols-4 gap-4 max-[1100px]:grid-cols-2 max-[640px]:grid-cols-1">
+      <div
+        v-for="item in stats"
+        :key="item.label"
+        class="flex items-center gap-3.5 rounded-xl border border-[#eef2f7] bg-white px-5 py-[18px] shadow-[0_2px_10px_rgba(15,23,42,0.04)]"
+      >
+        <div
+          class="flex h-[46px] w-[46px] shrink-0 items-center justify-center rounded-xl"
+          :style="{ background: item.bg, color: item.color }"
+        >
           <el-icon :size="22"><component :is="item.icon" /></el-icon>
         </div>
-        <div class="stat-info">
-          <p class="stat-label">{{ item.label }}</p>
-          <p class="stat-value">{{ item.value }}</p>
+        <div>
+          <p class="text-[13px] text-[#64748b]">{{ item.label }}</p>
+          <p class="mt-1.5 text-[24px] leading-none font-bold text-[#0f172a]">{{ item.value }}</p>
         </div>
       </div>
     </section>
 
-    <section class="home-grid">
+    <section class="grid grid-cols-[1.4fr_1fr] gap-4 max-[1100px]:grid-cols-1">
       <!-- 快捷入口 -->
-      <div class="panel">
-        <div class="panel-head">
-          <h3>快捷入口</h3>
-          <span>常用功能一键直达</span>
+      <div
+        class="rounded-xl border border-[#eef2f7] bg-white px-5 py-[18px] shadow-[0_2px_10px_rgba(15,23,42,0.04)]"
+      >
+        <div class="mb-4 flex items-baseline justify-between">
+          <h3 class="text-[15px] font-semibold text-[#0f172a]">快捷入口</h3>
+          <span class="text-xs text-[#94a3b8]">常用功能一键直达</span>
         </div>
-        <div class="entry-grid">
+        <div class="grid grid-cols-2 gap-3">
           <button
             v-for="entry in entries"
             :key="entry.path"
             type="button"
-            class="entry"
+            class="flex cursor-pointer flex-col items-start gap-1.5 rounded-[10px] border border-[#eef2f7] bg-[#fafcff] px-4 py-3.5 text-left transition-[border-color,box-shadow,transform] duration-[0.18s] hover:-translate-y-0.5 hover:border-[#bfdbfe] hover:bg-white hover:shadow-[0_6px_16px_rgba(37,99,235,0.1)]"
             @click="router.push(entry.path)"
           >
-            <span class="entry-icon" :style="{ background: entry.bg, color: entry.color }">
+            <span
+              class="mb-0.5 flex h-[38px] w-[38px] items-center justify-center rounded-[10px]"
+              :style="{ background: entry.bg, color: entry.color }"
+            >
               <el-icon :size="20"><component :is="entry.icon" /></el-icon>
             </span>
-            <span class="entry-title">{{ entry.title }}</span>
-            <span class="entry-desc">{{ entry.desc }}</span>
+            <span class="text-sm font-semibold text-[#1e293b]">{{ entry.title }}</span>
+            <span class="text-xs text-[#94a3b8]">{{ entry.desc }}</span>
           </button>
         </div>
       </div>
 
       <!-- 平台能力 -->
-      <div class="panel">
-        <div class="panel-head">
-          <h3>平台能力</h3>
-          <span>核心特性</span>
+      <div
+        class="rounded-xl border border-[#eef2f7] bg-white px-5 py-[18px] shadow-[0_2px_10px_rgba(15,23,42,0.04)]"
+      >
+        <div class="mb-4 flex items-baseline justify-between">
+          <h3 class="text-[15px] font-semibold text-[#0f172a]">平台能力</h3>
+          <span class="text-xs text-[#94a3b8]">核心特性</span>
         </div>
-        <ul class="feature-list">
-          <li v-for="feat in features" :key="feat.title">
-            <span class="feat-dot"></span>
-            <div class="feat-body">
-              <p class="feat-title">{{ feat.title }}</p>
-              <p class="feat-desc">{{ feat.desc }}</p>
+        <ul class="m-0 flex list-none flex-col gap-3.5 p-0">
+          <li v-for="feat in features" :key="feat.title" class="flex items-start gap-2.5">
+            <span
+              class="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[linear-gradient(135deg,#38bdf8,#2563eb)] shadow-[0_0_0_3px_rgba(56,189,248,0.15)]"
+            ></span>
+            <div>
+              <p class="text-[13px] font-semibold text-[#1e293b]">{{ feat.title }}</p>
+              <p class="mt-[3px] text-xs leading-[1.6] text-[#64748b]">{{ feat.desc }}</p>
             </div>
           </li>
         </ul>
@@ -177,223 +201,3 @@ const features: FeatureItem[] = [
   { title: '权限与安全', desc: 'RBAC 权限控制、单点登录与全量操作日志审计' }
 ]
 </script>
-
-<style scoped>
-.home-page {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-.welcome {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 20px;
-  padding: 24px 28px;
-  border-radius: 14px;
-  color: #e8f1ff;
-  background:
-    radial-gradient(520px 240px at 88% 10%, rgba(56, 189, 248, 0.35), transparent 65%),
-    linear-gradient(120deg, #0b2a4a 0%, #123f6e 55%, #0d5c8c 100%);
-  box-shadow: 0 10px 24px rgba(11, 42, 74, 0.18);
-}
-.welcome-hello {
-  margin: 0 0 6px;
-  font-size: 13px;
-  color: #9ec5ea;
-  letter-spacing: 0.02em;
-}
-.welcome-title {
-  margin: 0 0 8px;
-  font-size: 22px;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  color: #fff;
-}
-.welcome-sub {
-  margin: 0;
-  font-size: 13px;
-  color: #b6d4ee;
-}
-.welcome-date {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 4px;
-  white-space: nowrap;
-}
-.date-day {
-  font-size: 18px;
-  font-weight: 600;
-  color: #fff;
-}
-.date-week {
-  font-size: 12px;
-  color: #9ec5ea;
-}
-.stat-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 16px;
-}
-.stat-card {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 18px 20px;
-  border-radius: 12px;
-  border: 1px solid #eef2f7;
-  background: #fff;
-  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
-}
-.stat-icon {
-  width: 46px;
-  height: 46px;
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 12px;
-}
-.stat-label {
-  margin: 0;
-  font-size: 13px;
-  color: #64748b;
-}
-.stat-value {
-  margin: 6px 0 0;
-  font-size: 24px;
-  font-weight: 700;
-  line-height: 1;
-  color: #0f172a;
-}
-.home-grid {
-  display: grid;
-  grid-template-columns: 1.4fr 1fr;
-  gap: 16px;
-}
-.panel {
-  padding: 18px 20px;
-  border-radius: 12px;
-  border: 1px solid #eef2f7;
-  background: #fff;
-  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
-}
-.panel-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  margin-bottom: 16px;
-}
-.panel-head h3 {
-  margin: 0;
-  font-size: 15px;
-  font-weight: 600;
-  color: #0f172a;
-}
-.panel-head span {
-  font-size: 12px;
-  color: #94a3b8;
-}
-.entry-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-}
-.entry {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 6px;
-  padding: 14px 16px;
-  border-radius: 10px;
-  border: 1px solid #eef2f7;
-  background: #fafcff;
-  cursor: pointer;
-  text-align: left;
-  font-family: inherit;
-  transition:
-    border-color 0.18s,
-    box-shadow 0.18s,
-    transform 0.18s;
-}
-.entry:hover {
-  border-color: #bfdbfe;
-  background: #fff;
-  box-shadow: 0 6px 16px rgba(37, 99, 235, 0.1);
-  transform: translateY(-2px);
-}
-.entry-icon {
-  width: 38px;
-  height: 38px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 10px;
-  margin-bottom: 2px;
-}
-.entry-title {
-  font-size: 14px;
-  font-weight: 600;
-  color: #1e293b;
-}
-.entry-desc {
-  font-size: 12px;
-  color: #94a3b8;
-}
-.feature-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-.feature-list li {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-}
-.feat-dot {
-  width: 8px;
-  height: 8px;
-  margin-top: 6px;
-  flex-shrink: 0;
-  border-radius: 50%;
-  background: linear-gradient(135deg, #38bdf8, #2563eb);
-  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.15);
-}
-.feat-title {
-  margin: 0;
-  font-size: 13px;
-  font-weight: 600;
-  color: #1e293b;
-}
-.feat-desc {
-  margin: 3px 0 0;
-  font-size: 12px;
-  line-height: 1.6;
-  color: #64748b;
-}
-
-@media (max-width: 1100px) {
-  .stat-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .home-grid {
-    grid-template-columns: 1fr;
-  }
-}
-@media (max-width: 640px) {
-  .stat-grid {
-    grid-template-columns: 1fr;
-  }
-  .welcome {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-  .welcome-date {
-    align-items: flex-start;
-  }
-}
-</style>

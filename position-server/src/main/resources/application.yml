@@ -73,6 +73,19 @@ spring:
       max-file-size: ${UPLOAD_MAX_FILE_SIZE:20MB}
       max-request-size: ${UPLOAD_MAX_REQUEST_SIZE:20MB}
 
+  # ------------------------------
+  # 热更新 DevTools (仅本地开发生效)
+  #   改代码后自动重启应用上下文, 无需手动重启 IDEA 服务
+  #   生产环境设置 DEVTOOLS_ENABLED=false 关闭
+  # ------------------------------
+  devtools:
+    restart:
+      enabled: ${DEVTOOLS_ENABLED:true}
+      # 静态资源改动不触发重启(走 LiveReload 刷新即可)
+      exclude: static/**,public/**,templates/**
+    livereload:
+      enabled: ${DEVTOOLS_LIVERELOAD:true}
+
 # ------------------------------
 # MyBatis-Plus (按实际 ORM 调整)
 # ------------------------------
@@ -148,6 +161,23 @@ push:
 # ------------------------------
 dict:
   cache-expire-seconds: ${DICT_CACHE_EXPIRE_SECONDS:3600}
+
+# ============================================================
+# OpenAPI 接口文档 (springdoc-openapi)
+#   Swagger UI:  ${context-path}/swagger-ui.html   -> /api/swagger-ui.html
+#   OpenAPI JSON:${context-path}/v3/api-docs      -> /api/v3/api-docs
+#   生产环境建议设置 SPRINGDOC_ENABLED=false 关闭文档端点
+# ============================================================
+springdoc:
+  api-docs:
+    enabled: ${SPRINGDOC_ENABLED:true}
+  swagger-ui:
+    enabled: ${SPRINGDOC_ENABLED:true}
+    # 自定义文档站点路径（默认就是 swagger-ui.html，显式写出便于记忆）
+    path: /swagger-ui.html
+    # 按 tag 分组排序，接口更多时更清晰
+    tags-sorter: alpha
+    operations-sorter: alpha
 
 # ============================================================
 # 日志

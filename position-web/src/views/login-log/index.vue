@@ -1,27 +1,20 @@
 <template>
-  <div class="log-page">
-    <section class="page-intro">
-      <div>
-        <h2 class="page-title">登录日志</h2>
-        <p class="page-desc">
-          记录账号登录、登出及被顶下线事件，支持按账号、IP、事件类型与时间范围检索
-        </p>
-      </div>
-      <div class="page-total">
-        <span class="total-label">共</span>
-        <span class="total-num">{{ total }}</span>
-        <span class="total-label">条记录</span>
-      </div>
-    </section>
-
-    <section class="filter-card">
-      <el-form :inline="true" :model="query" class="filter-form" @submit.prevent="handleSearch">
+  <div class="flex h-full min-h-0 flex-col gap-4">
+    <section
+      class="rounded-xl border border-[#eef2f7] bg-white px-[18px] py-4 shadow-[0_2px_10px_rgba(15,23,42,0.04)]"
+    >
+      <el-form
+        :inline="true"
+        :model="query"
+        class="flex flex-wrap items-center gap-x-4 gap-y-3 [&_.el-form-item]:m-0!"
+        @submit.prevent="handleSearch"
+      >
         <el-form-item label="账号">
           <el-input
             v-model="query.username"
             placeholder="请输入账号"
             clearable
-            class="w-150"
+            class="w-[150px]!"
             @keyup.enter="handleSearch"
           />
         </el-form-item>
@@ -30,12 +23,12 @@
             v-model="query.ip"
             placeholder="请输入 IP"
             clearable
-            class="w-160"
+            class="w-[160px]!"
             @keyup.enter="handleSearch"
           />
         </el-form-item>
         <el-form-item label="事件类型">
-          <el-select v-model="query.eventType" placeholder="全部" clearable class="w-130">
+          <el-select v-model="query.eventType" placeholder="全部" clearable class="w-[130px]!">
             <el-option
               v-for="item in eventOptions"
               :key="item.value"
@@ -45,7 +38,7 @@
           </el-select>
         </el-form-item>
         <el-form-item label="结果">
-          <el-select v-model="query.status" placeholder="全部" clearable class="w-110">
+          <el-select v-model="query.status" placeholder="全部" clearable class="w-[110px]!">
             <el-option label="成功" :value="1" />
             <el-option label="失败" :value="0" />
           </el-select>
@@ -58,7 +51,7 @@
             start-placeholder="开始时间"
             end-placeholder="结束时间"
             value-format="YYYY-MM-DD HH:mm:ss"
-            class="w-360"
+            class="w-[360px]!"
           />
         </el-form-item>
         <el-form-item>
@@ -68,38 +61,47 @@
       </el-form>
     </section>
 
-    <section class="table-card">
-      <el-table v-loading="loading" :data="list" stripe empty-text="暂无登录日志">
-        <el-table-column label="时间" width="180">
-          <template #default="{ row }">
-            <span class="mono-text">{{ formatTime(row.loginTime) }}</span>
-          </template>
-        </el-table-column>
-        <el-table-column prop="username" label="账号" width="140" show-overflow-tooltip />
-        <el-table-column label="事件类型" width="120">
-          <template #default="{ row }">
-            <el-tag :type="eventTagType(row.eventType)" effect="light">
-              {{ eventLabel(row.eventType) }}
-            </el-tag>
-          </template>
-        </el-table-column>
-        <el-table-column label="结果" width="100">
-          <template #default="{ row }">
-            <el-tag :type="statusTagType(row.status)" effect="light">
-              {{ statusLabel(row.status) }}
-            </el-tag>
-          </template>
-        </el-table-column>
-        <el-table-column prop="ip" label="IP 地址" width="150" show-overflow-tooltip />
-        <el-table-column prop="msg" label="提示信息" min-width="180" show-overflow-tooltip>
-          <template #default="{ row }">{{ row.msg || '-' }}</template>
-        </el-table-column>
-        <el-table-column prop="userAgent" label="User-Agent" min-width="260" show-overflow-tooltip>
-          <template #default="{ row }">{{ row.userAgent || '-' }}</template>
-        </el-table-column>
-      </el-table>
+    <section
+      class="flex min-h-0 flex-1 flex-col rounded-xl border border-[#eef2f7] bg-white px-[18px] py-4 shadow-[0_2px_10px_rgba(15,23,42,0.04)]"
+    >
+      <div class="min-h-0 flex-1">
+        <el-table v-loading="loading" :data="list" height="100%" stripe empty-text="暂无登录日志">
+          <el-table-column label="时间" width="180">
+            <template #default="{ row }">
+              <span class="text-[#334155] tabular-nums">{{ formatTime(row.loginTime) }}</span>
+            </template>
+          </el-table-column>
+          <el-table-column prop="username" label="账号" width="140" show-overflow-tooltip />
+          <el-table-column label="事件类型" width="120">
+            <template #default="{ row }">
+              <el-tag :type="eventTagType(row.eventType)" effect="light">
+                {{ eventLabel(row.eventType) }}
+              </el-tag>
+            </template>
+          </el-table-column>
+          <el-table-column label="结果" width="100">
+            <template #default="{ row }">
+              <el-tag :type="statusTagType(row.status)" effect="light">
+                {{ statusLabel(row.status) }}
+              </el-tag>
+            </template>
+          </el-table-column>
+          <el-table-column prop="ip" label="IP 地址" width="150" show-overflow-tooltip />
+          <el-table-column prop="msg" label="提示信息" min-width="180" show-overflow-tooltip>
+            <template #default="{ row }">{{ row.msg || '-' }}</template>
+          </el-table-column>
+          <el-table-column
+            prop="userAgent"
+            label="User-Agent"
+            min-width="260"
+            show-overflow-tooltip
+          >
+            <template #default="{ row }">{{ row.userAgent || '-' }}</template>
+          </el-table-column>
+        </el-table>
+      </div>
 
-      <div class="table-foot">
+      <div class="mt-4 flex shrink-0 justify-end">
         <el-pagination
           v-model:current-page="pageNum"
           v-model:page-size="pageSize"
@@ -234,97 +236,3 @@ function handlePageChange(page: number) {
 
 onMounted(fetchList)
 </script>
-
-<style scoped>
-.log-page {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-.page-intro {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 18px 22px;
-  border-radius: 12px;
-  border: 1px solid #eef2f7;
-  background:
-    radial-gradient(420px 180px at 92% 0%, rgba(56, 189, 248, 0.16), transparent 70%), #fff;
-  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
-}
-.page-title {
-  margin: 0 0 6px;
-  font-size: 18px;
-  font-weight: 600;
-  color: #0f172a;
-}
-.page-desc {
-  margin: 0;
-  font-size: 13px;
-  color: #64748b;
-}
-.page-total {
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-  white-space: nowrap;
-}
-.total-label {
-  font-size: 12px;
-  color: #94a3b8;
-}
-.total-num {
-  font-size: 24px;
-  font-weight: 700;
-  line-height: 1;
-  color: #2563eb;
-}
-.filter-card {
-  padding: 16px 18px;
-  border-radius: 12px;
-  border: 1px solid #eef2f7;
-  background: #fff;
-  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
-}
-.filter-form {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px 16px;
-}
-.filter-form :deep(.el-form-item) {
-  margin: 0;
-}
-.w-110 {
-  width: 110px;
-}
-.w-130 {
-  width: 130px;
-}
-.w-150 {
-  width: 150px;
-}
-.w-160 {
-  width: 160px;
-}
-.w-360 {
-  width: 360px;
-}
-.table-card {
-  padding: 16px 18px;
-  border-radius: 12px;
-  border: 1px solid #eef2f7;
-  background: #fff;
-  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
-}
-.table-foot {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: 16px;
-}
-.mono-text {
-  font-variant-numeric: tabular-nums;
-  color: #334155;
-}
-</style>
