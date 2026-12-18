@@ -9,7 +9,7 @@ export const useSystemRoleStore = defineStore('systemRole', () => {
   const list = ref<Role[]>([])
   const loading = ref(false)
   const pageNum = ref(1)
-  const pageSize = ref(10)
+  const pageSize = ref(20)
   const total = ref(0)
 
   const buildQuery = (): RoleQuery => ({

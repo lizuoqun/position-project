@@ -5,13 +5,13 @@
       class="flex w-[250px] shrink-0 flex-col overflow-hidden rounded-xl border border-[#eef2f7] bg-white shadow-[0_2px_10px_rgba(15,23,42,0.04)]"
     >
       <div class="flex items-center justify-between border-b border-[#eef2f7] px-4 py-3">
-        <span class="text-[14px] font-semibold text-[#0f172a]">设备分组</span>
+        <span class="font-semibold text-[#0f172a]">设备分组</span>
         <el-button type="primary" link @click="openGroupDialog()">新增</el-button>
       </div>
       <div v-loading="groupsLoading" class="min-h-0 flex-1 overflow-auto px-2 py-2">
         <!-- 全部设备 -->
         <div
-          class="mb-1 flex cursor-pointer items-center gap-1.5 rounded-lg px-2.5 py-2 text-[13px] transition-colors"
+          class="mb-1 flex cursor-pointer items-center gap-1.5 rounded-lg px-2.5 py-2 transition-colors"
           :class="
             activeGroupId == null
               ? 'bg-[#eff6ff] font-medium text-[#2563eb]'
@@ -35,13 +35,11 @@
         >
           <template #default="{ data }">
             <div class="group flex min-w-0 flex-1 items-center justify-between gap-1 pr-1">
-              <span class="truncate text-[13px]">{{ data.groupName }}</span>
+              <span class="truncate">{{ data.groupName }}</span>
               <span class="flex shrink-0 items-center gap-0.5">
-                <span class="text-[11px] text-[#94a3b8] group-hover:hidden">{{
-                  data.deviceCount ?? 0
-                }}</span>
+                <span class="text-[#94a3b8] group-hover:hidden">{{ data.deviceCount ?? 0 }}</span>
                 <span class="hidden items-center group-hover:flex" @click.stop>
-                  <el-button link type="primary" size="small" @click.stop="openGroupDialog(data)"
+                  <el-button link type="primary" @click.stop="openGroupDialog(data)"
                     >编辑</el-button
                   >
                   <el-popconfirm
@@ -50,7 +48,7 @@
                     @confirm="deleteGroup(data.id)"
                   >
                     <template #reference>
-                      <el-button link type="danger" size="small">删除</el-button>
+                      <el-button link type="danger">删除</el-button>
                     </template>
                   </el-popconfirm>
                 </span>
@@ -93,66 +91,53 @@
       <!-- 表格 -->
       <div class="min-h-0 flex-1 px-[18px] pb-1 pt-3">
         <el-table v-loading="loading" :data="list" height="100%" stripe empty-text="暂无设备">
-          <el-table-column prop="deviceNo" label="设备编号" width="130">
-            <template #default="{ row }">
-              <span class="font-medium text-[#0f172a]">{{ row.deviceNo }}</span>
-            </template>
-          </el-table-column>
-          <el-table-column prop="deviceName" label="设备名称" min-width="130" show-overflow-tooltip>
-            <template #default="{ row }">
-              <span class="text-[#334155]">{{ row.deviceName || '-' }}</span>
-            </template>
-          </el-table-column>
-          <el-table-column prop="model" label="型号" width="110" show-overflow-tooltip>
-            <template #default="{ row }">
-              <span class="text-[12px] text-[#64748b]">{{ row.model || '-' }}</span>
-            </template>
-          </el-table-column>
+          <el-table-column
+            type="index"
+            :index="rowIndex(pageNum, pageSize)"
+            label="序号"
+            width="70"
+            align="center"
+            fixed="left"
+          />
+          <el-table-column prop="deviceNo" label="设备编号" width="130" fixed="left"/>
+          <el-table-column
+            prop="deviceName"
+            label="设备名称"
+            min-width="130"
+            fixed="left"
+            show-overflow-tooltip
+          />
+          <el-table-column prop="model" label="型号" width="110" show-overflow-tooltip />
           <el-table-column label="IMEI / SIM" width="160" show-overflow-tooltip>
             <template #default="{ row }">
-              <div class="text-[12px] leading-tight text-[#64748b]">
+              <div class="leading-tight text-[#64748b]">
                 <div>{{ row.imei || '-' }}</div>
                 <div class="text-[#94a3b8]">{{ row.simNo || '-' }}</div>
               </div>
             </template>
           </el-table-column>
-          <el-table-column label="分组" width="110" show-overflow-tooltip>
-            <template #default="{ row }">
-              <span class="text-[12px] text-[#64748b]">{{ row.groupName || '-' }}</span>
-            </template>
-          </el-table-column>
-          <el-table-column label="所属用户" width="110" show-overflow-tooltip>
-            <template #default="{ row }">
-              <span class="text-[12px] text-[#64748b]">{{ row.ownerName || '-' }}</span>
-            </template>
-          </el-table-column>
+          <el-table-column prop="groupName" label="分组" width="110" show-overflow-tooltip />
+          <el-table-column prop="ownerName" label="所属用户" width="110" show-overflow-tooltip />
           <el-table-column label="状态" width="88" align="center">
             <template #default="{ row }">
-              <el-tag :type="statusOption(row.status).tag" effect="light" size="small" round>
+              <el-tag :type="statusOption(row.status).tag" effect="light" round>
                 {{ statusOption(row.status).label }}
               </el-tag>
             </template>
           </el-table-column>
           <el-table-column label="最后位置" min-width="160" show-overflow-tooltip>
             <template #default="{ row }">
-              <div
-                v-if="row.lastLng != null && row.lastLat != null"
-                class="text-[12px] leading-tight"
-              >
+              <div v-if="row.lastLng != null && row.lastLat != null" class="leading-tight">
                 <div class="text-[#334155]">
                   {{ Number(row.lastLng).toFixed(6) }}, {{ Number(row.lastLat).toFixed(6) }}
                 </div>
                 <div class="text-[#94a3b8]">{{ row.lastReportTime || '未上报' }}</div>
               </div>
-              <span v-else class="text-[12px] text-[#cbd5e1]">未上报</span>
+              <span v-else class="text-[#cbd5e1]">未上报</span>
             </template>
           </el-table-column>
-          <el-table-column prop="createdAt" label="创建时间" width="160">
-            <template #default="{ row }">
-              <span class="text-[12px] text-[#64748b]">{{ row.createdAt || '-' }}</span>
-            </template>
-          </el-table-column>
-          <el-table-column label="操作" width="250" fixed="right" align="center">
+          <el-table-column prop="createdAt" label="创建时间" width="160" align="center" />
+          <el-table-column label="操作" width="220" fixed="right" align="center">
             <template #default="{ row }">
               <el-button link type="primary" @click="openDialog(row)">编辑</el-button>
               <el-button link type="primary" @click="openUsersDialog(row)">授权</el-button>
@@ -176,7 +161,7 @@
           v-model:current-page="pageNum"
           v-model:page-size="pageSize"
           :total="total"
-          :page-sizes="[10, 20, 50, 100]"
+          :page-sizes="[20, 50, 100]"
           layout="total, sizes, prev, pager, next, jumper"
           background
           @size-change="changePageSize"
@@ -279,7 +264,7 @@
             </el-form-item>
           </el-col>
         </el-row>
-        <p class="m-0 mt-1 text-[12px] leading-relaxed text-[#94a3b8]">
+        <p class="m-0 mt-1 leading-relaxed text-[#94a3b8]">
           所属用户将自动绑定为设备所有者；其他用户的查看权限可在保存后通过「授权」分配。
         </p>
       </el-form>
@@ -344,7 +329,7 @@
       width="640px"
       destroy-on-close
     >
-      <p class="mb-3 text-[13px] text-[#64748b]">
+      <p class="mb-3 text-[#64748b]">
         所有者「{{
           usersTarget?.ownerName || '未指定'
         }}」默认拥有权限，可在下方分配被授权查看的用户：
@@ -374,12 +359,12 @@
       :title="`MQTT 令牌 - ${tokenTarget?.deviceNo ?? ''}`"
       width="520px"
     >
-      <p class="mb-3 text-[13px] text-[#64748b]">
+      <p class="mb-3 text-[#64748b]">
         令牌仅本次展示，请及时保存；设备上报位置时需携带该令牌鉴权。
       </p>
       <div class="flex items-center gap-2 rounded-lg bg-[#f8fafc] px-3 py-2.5">
-        <code class="min-w-0 flex-1 break-all text-[13px] text-[#334155]">{{ tokenValue }}</code>
-        <el-button type="primary" size="small" @click="copyToken">复制</el-button>
+        <code class="min-w-0 flex-1 break-all text-[#334155]">{{ tokenValue }}</code>
+        <el-button type="primary" @click="copyToken">复制</el-button>
       </div>
       <template #footer>
         <el-button type="primary" @click="tokenDialogVisible = false">知道了</el-button>
@@ -394,6 +379,7 @@ import type { FormInstance } from 'element-plus'
 import { deviceApi, deviceGroupApi } from '@/api'
 import { useDeviceStore } from '@/stores/device'
 import type { Device, DeviceGroup, DeviceGroupSaveData, DeviceSaveData, GroupNode } from '@/types'
+import { rowIndex } from '@/utils/table'
 
 const store = useDeviceStore()
 

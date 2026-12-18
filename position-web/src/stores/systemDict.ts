@@ -41,7 +41,6 @@ export const useSystemDictStore = defineStore('systemDict', () => {
 
   const selectType = (item: DictType) => {
     selectedTypeId.value = item.id
-    pageNum.value = 1
     fetchList()
   }
 
@@ -69,9 +68,6 @@ export const useSystemDictStore = defineStore('systemDict', () => {
   })
   const list = ref<DictData[]>([])
   const dataLoading = ref(false)
-  const pageNum = ref(1)
-  const pageSize = ref(10)
-  const total = ref(0)
 
   const cssClassToTagType = (cssClass?: string): TagType => {
     const allowed: TagType[] = ['primary', 'success', 'info', 'warning', 'danger']
@@ -81,32 +77,25 @@ export const useSystemDictStore = defineStore('systemDict', () => {
   const buildQuery = (): DictDataQuery => ({
     dictType: selectedType.value!.dictType,
     dictLabel: query.dictLabel.trim() || undefined,
-    status: query.status ?? undefined,
-    pageNum: pageNum.value,
-    pageSize: pageSize.value
+    status: query.status ?? undefined
   })
 
   const fetchList = async () => {
     if (!selectedType.value) {
       list.value = []
-      total.value = 0
       return
     }
     dataLoading.value = true
     try {
-      const res = await dictApi.pageDatas(buildQuery())
-      list.value = res.records || []
-      total.value = res.total || 0
+      list.value = await dictApi.listDatas(buildQuery())
     } catch {
       list.value = []
-      total.value = 0
     } finally {
       dataLoading.value = false
     }
   }
 
   const search = () => {
-    pageNum.value = 1
     fetchList()
   }
 
@@ -114,17 +103,6 @@ export const useSystemDictStore = defineStore('systemDict', () => {
     query.dictLabel = ''
     query.status = undefined
     search()
-  }
-
-  const changePageSize = (size: number) => {
-    pageSize.value = size
-    pageNum.value = 1
-    fetchList()
-  }
-
-  const changePage = (page: number) => {
-    pageNum.value = page
-    fetchList()
   }
 
   const deleteData = async (id: number) => {
@@ -146,15 +124,10 @@ export const useSystemDictStore = defineStore('systemDict', () => {
     query,
     list,
     dataLoading,
-    pageNum,
-    pageSize,
-    total,
     cssClassToTagType,
     fetchList,
     search,
     reset,
-    changePageSize,
-    changePage,
     deleteData
   }
 })

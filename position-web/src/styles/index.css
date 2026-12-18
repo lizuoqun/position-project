@@ -30,7 +30,12 @@
     height: 100%;
   }
 
+  body {
+    font-size: 1rem;
+  }
+
   :root {
     --el-color-primary: #409eff;
+    --el-font-size-base: 1rem;
   }
 }

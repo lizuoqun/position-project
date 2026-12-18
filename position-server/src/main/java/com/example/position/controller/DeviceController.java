@@ -6,6 +6,7 @@ import com.example.position.dto.DeviceQuery;
 import com.example.position.dto.DeviceSaveRequest;
 import com.example.position.dto.DeviceUserAssignRequest;
 import com.example.position.service.DeviceService;
+import com.example.position.vo.DeviceMapPointVO;
 import com.example.position.vo.DeviceUserVO;
 import com.example.position.vo.DeviceVO;
 import jakarta.validation.Valid;
@@ -36,6 +37,12 @@ public class DeviceController {
     @GetMapping
     public Result<PageResult<DeviceVO>> pageDevices(DeviceQuery query) {
         return Result.ok(deviceService.pageDevices(query));
+    }
+
+    /** 实时监控：全量设备地图点位（含分组/所有者名称，不分页） */
+    @GetMapping("/map-points")
+    public Result<List<DeviceMapPointVO>> listMapPoints() {
+        return Result.ok(deviceService.listMapPoints());
     }
 
     /** 设备详情 */

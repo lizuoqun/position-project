@@ -48,9 +48,9 @@
             {{ avatarText }}
           </el-avatar>
           <div class="flex flex-col leading-[1.25] max-[640px]:hidden">
-            <span class="text-[13px] font-semibold text-[#1e293b]">{{ displayName }}</span>
+            <span class="font-semibold text-[#1e293b]">{{ displayName }}</span>
             <span
-              class="text-[11px] text-[#10b981] before:mr-1 before:inline-block before:h-1.5 before:w-1.5 before:rounded-full before:bg-[#10b981] before:align-[1px] before:content-['']"
+              class="text-[#10b981] before:mr-1 before:inline-block before:h-1.5 before:w-1.5 before:rounded-full before:bg-[#10b981] before:align-[1px] before:content-['']"
               >在线</span
             >
           </div>

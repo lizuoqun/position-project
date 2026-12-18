@@ -19,7 +19,7 @@ export const useOperLogStore = defineStore('operLog', () => {
 
   const dateRange = ref<[string, string] | null>(null)
   const pageNum = ref(1)
-  const pageSize = ref(10)
+  const pageSize = ref(20)
   const total = ref(0)
   const list = ref<OperLog[]>([])
   const loading = ref(false)

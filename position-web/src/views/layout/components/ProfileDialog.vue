@@ -13,13 +13,11 @@
           {{ avatarText }}
         </el-avatar>
         <div class="min-w-0 flex-1">
-          <div class="truncate text-[16px] font-semibold text-[#0f172a]">{{ cardName }}</div>
+          <div class="truncate font-semibold text-[#0f172a]">{{ cardName }}</div>
           <div class="mt-1 flex items-center gap-2">
-            <span class="text-[12px] text-[#64748b]">账号：{{ profile.username || '-' }}</span>
-            <el-tag v-if="profile.status === 1" type="success" effect="light" size="small" round
-              >正常</el-tag
-            >
-            <el-tag v-else-if="profile.status === 0" type="danger" effect="light" size="small" round
+            <span class="text-[#64748b]">账号：{{ profile.username || '-' }}</span>
+            <el-tag v-if="profile.status === 1" type="success" effect="light" round>正常</el-tag>
+            <el-tag v-else-if="profile.status === 0" type="danger" effect="light" round
               >禁用</el-tag
             >
           </div>

@@ -47,15 +47,18 @@
       <!-- 表格 -->
       <div class="min-h-0 flex-1">
         <el-table v-loading="loading" :data="list" height="100%" stripe empty-text="暂无角色">
+          <el-table-column
+            type="index"
+            :index="rowIndex(pageNum, pageSize)"
+            label="序号"
+            width="70"
+            align="center"
+          />
           <el-table-column prop="roleName" label="角色名称" min-width="150">
             <template #default="{ row }">
               <div class="flex items-center gap-2">
                 <span class="font-medium text-[#0f172a]">{{ row.roleName }}</span>
-                <el-tag
-                  v-if="row.roleCode === 'SUPER_ADMIN'"
-                  type="danger"
-                  effect="plain"
-                  size="small"
+                <el-tag v-if="row.roleCode === 'SUPER_ADMIN'" type="danger" effect="plain"
                   >内置</el-tag
                 >
               </div>
@@ -63,7 +66,7 @@
           </el-table-column>
           <el-table-column prop="roleCode" label="角色标识" width="160">
             <template #default="{ row }">
-              <code class="rounded bg-[#f1f5f9] px-1.5 py-0.5 text-[12px] text-[#334155]">{{
+              <code class="rounded bg-[#f1f5f9] px-1.5 py-0.5 text-[#334155]">{{
                 row.roleCode
               }}</code>
             </template>
@@ -74,21 +77,12 @@
               <el-switch
                 :model-value="row.status === 1"
                 :disabled="row.roleCode === 'SUPER_ADMIN'"
-                size="small"
                 @change="(val: boolean) => toggleStatus(row, val)"
               />
             </template>
           </el-table-column>
-          <el-table-column prop="remark" label="备注" min-width="180" show-overflow-tooltip>
-            <template #default="{ row }">
-              <span class="text-[12px] text-[#64748b]">{{ row.remark || '-' }}</span>
-            </template>
-          </el-table-column>
-          <el-table-column prop="createdAt" label="创建时间" width="160">
-            <template #default="{ row }">
-              <span class="text-[12px] text-[#64748b]">{{ row.createdAt || '-' }}</span>
-            </template>
-          </el-table-column>
+          <el-table-column prop="remark" label="备注" min-width="180" show-overflow-tooltip />
+          <el-table-column prop="createdAt" label="创建时间" width="160" />
           <el-table-column label="操作" width="270" fixed="right" align="center">
             <template #default="{ row }">
               <el-button link type="primary" @click="openDialog(row)">编辑</el-button>
@@ -114,7 +108,7 @@
           v-model:current-page="pageNum"
           v-model:page-size="pageSize"
           :total="total"
-          :page-sizes="[10, 20, 50, 100]"
+          :page-sizes="[20, 50, 100]"
           layout="total, sizes, prev, pager, next, jumper"
           background
           @size-change="changePageSize"
@@ -174,7 +168,7 @@
       size="420px"
     >
       <div class="mb-3 flex items-center justify-between">
-        <span class="text-[13px] text-[#64748b]">勾选该角色可访问的菜单与操作权限</span>
+        <span class="text-[#64748b]">勾选该角色可访问的菜单与操作权限</span>
         <el-button link type="primary" @click="toggleCheckAll">全选/取消</el-button>
       </div>
       <el-tree
@@ -195,11 +189,12 @@
       </div>
     </el-drawer>
 
-    <!-- 分配用户抽屉 -->
-    <el-drawer
-      v-model="userDrawerVisible"
+    <!-- 分配用户弹窗 -->
+    <el-dialog
+      v-model="userDialogVisible"
       :title="`分配用户 - ${userRole?.roleName ?? ''}`"
-      size="520px"
+      width="1020px"
+      destroy-on-close
     >
       <el-transfer
         v-model="selectedUserIds"
@@ -208,15 +203,14 @@
         :props="{ key: 'id', label: 'label' }"
         filterable
         filter-placeholder="搜索用户"
-        class="mb-4"
       />
-      <div class="flex justify-end gap-2">
-        <el-button @click="userDrawerVisible = false">取消</el-button>
+      <template #footer>
+        <el-button @click="userDialogVisible = false">取消</el-button>
         <el-button type="primary" :loading="userSubmitting" @click="submitUsers"
           >保存用户</el-button
         >
-      </div>
-    </el-drawer>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
@@ -226,6 +220,7 @@ import type { FormInstance } from 'element-plus'
 import { roleApi, userApi } from '@/api'
 import { useSystemRoleStore } from '@/stores/systemRole'
 import type { PermissionNode, Role, RoleSaveData, TreeNode, UserOption } from '@/types'
+import { rowIndex } from '@/utils/table'
 
 const store = useSystemRoleStore()
 
@@ -346,7 +341,7 @@ const submitPermissions = async () => {
 }
 
 // ---------- 分配用户 ----------
-const userDrawerVisible = ref(false)
+const userDialogVisible = ref(false)
 const userSubmitting = ref(false)
 const userRole = ref<Role | null>(null)
 const userOptions = ref<UserOption[]>([])
@@ -354,7 +349,7 @@ const selectedUserIds = ref<number[]>([])
 
 const openUserDrawer = async (row: Role) => {
   userRole.value = row
-  userDrawerVisible.value = true
+  userDialogVisible.value = true
   try {
     const [userPage, assigned] = await Promise.all([
       userApi.page({ pageNum: 1, pageSize: 100 }),
@@ -377,7 +372,7 @@ const submitUsers = async () => {
   try {
     await roleApi.assignUsers(userRole.value.id, selectedUserIds.value)
     ElMessage.success('用户已保存')
-    userDrawerVisible.value = false
+    userDialogVisible.value = false
   } finally {
     userSubmitting.value = false
   }

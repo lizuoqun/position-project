@@ -51,6 +51,18 @@ const routes: RouteRecordRaw[] = [
         meta: { title: '设备管理', icon: 'Cpu' }
       },
       {
+        path: 'geofence',
+        name: 'Geofence',
+        component: () => import('@/views/geofence/index.vue'),
+        meta: { title: '围栏管理', icon: 'Aim' }
+      },
+      {
+        path: 'alert',
+        name: 'Alert',
+        component: () => import('@/views/alert/index.vue'),
+        meta: { title: '预警管理', icon: 'Bell' }
+      },
+      {
         path: 'screen',
         name: 'Screen',
         component: () => import('@/views/screen/index.vue'),

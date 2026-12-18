@@ -9,7 +9,7 @@
         <el-icon :size="30"><component :is="icon" /></el-icon>
       </div>
       <h3 class="mb-2.5 text-[18px] font-semibold text-[#0f172a]">{{ title }}</h3>
-      <p class="mb-[22px] text-[13px] leading-[1.7] text-[#64748b]">{{ description }}</p>
+      <p class="mb-[22px] leading-[1.7] text-[#64748b]">{{ description }}</p>
       <el-tag type="info" effect="plain" round>功能开发中 · 待接入后端数据</el-tag>
     </div>
   </div>

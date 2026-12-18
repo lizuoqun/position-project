@@ -38,11 +38,11 @@
         class="flex w-[280px] shrink-0 flex-col overflow-hidden rounded-xl border border-[#eef2f7] bg-white shadow-[0_2px_10px_rgba(15,23,42,0.04)]"
       >
         <div class="flex items-center justify-between border-b border-[#eef2f7] px-4 py-3">
-          <span class="text-[14px] font-semibold text-[#0f172a]">字典类型</span>
+          <span class="font-semibold text-[#0f172a]">字典类型</span>
           <el-button type="primary" link @click="openTypeDialog()">新增</el-button>
         </div>
         <div class="px-3 py-3">
-          <el-input v-model="typeKeyword" placeholder="搜索名称 / 标识" clearable size="small" />
+          <el-input v-model="typeKeyword" placeholder="搜索名称 / 标识" clearable />
         </div>
         <div v-loading="typesLoading" class="min-h-0 flex-1 overflow-auto px-2 pb-2">
           <div
@@ -58,18 +58,13 @@
           >
             <div class="min-w-0 flex-1">
               <div class="flex items-center gap-2">
-                <span class="truncate text-[13px] font-medium">{{ item.dictName }}</span>
-                <el-tag
-                  v-if="item.status === 0"
-                  size="small"
-                  type="info"
-                  effect="light"
-                  class="shrink-0!"
+                <span class="truncate font-medium">{{ item.dictName }}</span>
+                <el-tag v-if="item.status === 0" type="info" effect="light" class="shrink-0!"
                   >停用</el-tag
                 >
               </div>
               <div
-                class="mt-0.5 truncate text-[11px]"
+                class="mt-0.5 truncate"
                 :class="selectedTypeId === item.id ? 'text-white/70' : 'text-[#94a3b8]'"
               >
                 {{ item.dictType }}
@@ -78,12 +73,8 @@
             <div
               class="flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100"
             >
-              <el-button link size="small" type="primary" @click.stop="openTypeDialog(item)"
-                >编辑</el-button
-              >
-              <el-button link size="small" type="danger" @click.stop="deleteType(item)"
-                >删除</el-button
-              >
+              <el-button link type="primary" @click.stop="openTypeDialog(item)">编辑</el-button>
+              <el-button link type="danger" @click.stop="deleteType(item)">删除</el-button>
             </div>
           </div>
           <el-empty v-if="!filteredTypes.length" description="暂无字典类型" :image-size="56" />
@@ -96,10 +87,8 @@
       >
         <template v-if="selectedType">
           <div class="border-b border-[#eef2f7] px-[18px] py-3.5">
-            <span class="text-[15px] font-semibold text-[#0f172a]">{{
-              selectedType.dictName
-            }}</span>
-            <span class="ml-2 text-[12px] text-[#94a3b8]">{{ selectedType.dictType }}</span>
+            <span class="font-semibold text-[#0f172a]">{{ selectedType.dictName }}</span>
+            <span class="ml-2 text-[#94a3b8]">{{ selectedType.dictType }}</span>
           </div>
 
           <div class="min-h-0 flex-1 px-[18px] py-3">
@@ -110,9 +99,10 @@
               stripe
               empty-text="暂无字典项"
             >
+              <el-table-column type="index" label="序号" width="70" align="center" />
               <el-table-column prop="dictValue" label="字典值" width="110">
                 <template #default="{ row }">
-                  <code class="rounded bg-[#f1f5f9] px-1.5 py-0.5 text-[12px] text-[#334155]">{{
+                  <code class="rounded bg-[#f1f5f9] px-1.5 py-0.5 text-[#334155]">{{
                     row.dictValue
                   }}</code>
                 </template>
@@ -125,31 +115,21 @@
                 </template>
               </el-table-column>
               <el-table-column prop="dictSort" label="排序" width="80" align="center" />
-              <el-table-column prop="cssClass" label="样式类" width="110">
-                <template #default="{ row }">
-                  <span class="text-[12px] text-[#64748b]">{{ row.cssClass || '-' }}</span>
-                </template>
-              </el-table-column>
+              <el-table-column prop="cssClass" label="样式类" width="110" />
               <el-table-column label="默认" width="80" align="center">
                 <template #default="{ row }">
-                  <el-tag v-if="row.isDefault === 1" type="warning" effect="plain" size="small"
-                    >是</el-tag
-                  >
+                  <el-tag v-if="row.isDefault === 1" type="warning" effect="plain">是</el-tag>
                   <span v-else class="text-[#cbd5e1]">-</span>
                 </template>
               </el-table-column>
               <el-table-column label="状态" width="90" align="center">
                 <template #default="{ row }">
-                  <el-tag :type="row.status === 1 ? 'success' : 'info'" effect="light" size="small">
+                  <el-tag :type="row.status === 1 ? 'success' : 'info'" effect="light">
                     {{ row.status === 1 ? '正常' : '停用' }}
                   </el-tag>
                 </template>
               </el-table-column>
-              <el-table-column prop="remark" label="备注" min-width="160" show-overflow-tooltip>
-                <template #default="{ row }">
-                  <span class="text-[12px] text-[#64748b]">{{ row.remark || '-' }}</span>
-                </template>
-              </el-table-column>
+              <el-table-column prop="remark" label="备注" min-width="160" show-overflow-tooltip />
               <el-table-column label="操作" width="130" fixed="right" align="center">
                 <template #default="{ row }">
                   <el-button link type="primary" @click="openDataDialog(row)">编辑</el-button>
@@ -165,19 +145,6 @@
                 </template>
               </el-table-column>
             </el-table>
-          </div>
-
-          <div class="flex shrink-0 justify-end px-[18px] pb-3.5">
-            <el-pagination
-              v-model:current-page="pageNum"
-              v-model:page-size="pageSize"
-              :total="total"
-              :page-sizes="[10, 20, 50, 100]"
-              layout="total, sizes, prev, pager, next, jumper"
-              background
-              @size-change="changePageSize"
-              @current-change="changePage"
-            />
           </div>
         </template>
         <div v-else class="flex flex-1 items-center justify-center">
@@ -308,10 +275,7 @@ const {
   selectedType,
   query,
   list,
-  dataLoading,
-  pageNum,
-  pageSize,
-  total
+  dataLoading
 } = storeToRefs(store)
 const {
   loadTypes,
@@ -321,8 +285,6 @@ const {
   cssClassToTagType,
   search,
   reset,
-  changePageSize,
-  changePage,
   deleteData
 } = store
 

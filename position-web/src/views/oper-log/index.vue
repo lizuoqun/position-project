@@ -65,35 +65,35 @@
     >
       <div class="min-h-0 flex-1">
         <el-table v-loading="loading" :data="list" height="100%" stripe empty-text="暂无操作日志">
+          <el-table-column
+            type="index"
+            :index="rowIndex(pageNum, pageSize)"
+            label="序号"
+            width="70"
+            align="center"
+          />
           <el-table-column label="时间" width="180">
             <template #default="{ row }">
               <span class="text-[#334155] tabular-nums">{{ formatTime(row.operTime) }}</span>
             </template>
           </el-table-column>
-          <el-table-column prop="username" label="操作人" width="120" show-overflow-tooltip>
-            <template #default="{ row }">{{ row.username || '-' }}</template>
-          </el-table-column>
-          <el-table-column prop="module" label="模块" width="120" show-overflow-tooltip>
-            <template #default="{ row }">{{ row.module || '-' }}</template>
-          </el-table-column>
+          <el-table-column prop="username" label="操作人" width="120" show-overflow-tooltip />
+          <el-table-column prop="module" label="模块" width="120" show-overflow-tooltip />
           <el-table-column label="类型" width="100">
             <template #default="{ row }">
               <el-tag v-if="row.type" type="info" effect="plain">{{ row.type }}</el-tag>
               <span v-else>-</span>
             </template>
           </el-table-column>
-          <el-table-column prop="description" label="描述" min-width="180" show-overflow-tooltip>
-            <template #default="{ row }">{{ row.description || '-' }}</template>
-          </el-table-column>
-          <el-table-column prop="method" label="请求方法" width="110" show-overflow-tooltip>
-            <template #default="{ row }">{{ row.method || '-' }}</template>
-          </el-table-column>
-          <el-table-column prop="requestUrl" label="请求地址" min-width="220" show-overflow-tooltip>
-            <template #default="{ row }">{{ row.requestUrl || '-' }}</template>
-          </el-table-column>
-          <el-table-column prop="ip" label="IP" width="140" show-overflow-tooltip>
-            <template #default="{ row }">{{ row.ip || '-' }}</template>
-          </el-table-column>
+          <el-table-column prop="description" label="描述" min-width="180" show-overflow-tooltip />
+          <el-table-column prop="method" label="请求方法" width="110" show-overflow-tooltip />
+          <el-table-column
+            prop="requestUrl"
+            label="请求地址"
+            min-width="220"
+            show-overflow-tooltip
+          />
+          <el-table-column prop="ip" label="IP" width="140" show-overflow-tooltip />
           <el-table-column label="耗时" width="100" align="right">
             <template #default="{ row }">
               <span class="text-[#334155] tabular-nums">{{
@@ -121,7 +121,7 @@
           v-model:current-page="pageNum"
           v-model:page-size="pageSize"
           :total="total"
-          :page-sizes="[10, 20, 50, 100]"
+          :page-sizes="[20, 50, 100]"
           layout="total, sizes, prev, pager, next, jumper"
           background
           @size-change="changePageSize"
@@ -139,7 +139,7 @@
           </el-descriptions-item>
           <el-descriptions-item label="操作人">
             {{ currentRow.username || '-' }}
-            <span v-if="currentRow.userId != null" class="ml-2 text-xs text-[#94a3b8]">
+            <span v-if="currentRow.userId != null" class="ml-2 text-[#94a3b8]">
               （用户 ID：{{ currentRow.userId }}）
             </span>
           </el-descriptions-item>
@@ -163,18 +163,18 @@
             <el-tag :type="statusTagType(currentRow.status)" effect="light">
               {{ statusLabel(currentRow.status) }}
             </el-tag>
-            <span class="ml-2 text-xs text-[#94a3b8]">
+            <span class="ml-2 text-[#94a3b8]">
               {{ currentRow.costMs != null ? `${currentRow.costMs} ms` : '-' }}
             </span>
           </el-descriptions-item>
           <el-descriptions-item label="请求参数">
             <pre
-              class="m-0 max-h-[220px] overflow-auto rounded-lg border border-[#eef2f7] bg-[#f8fafc] px-3 py-2.5 text-xs leading-[1.6] break-all whitespace-pre-wrap text-[#334155]"
+              class="m-0 max-h-[220px] overflow-auto rounded-lg border border-[#eef2f7] bg-[#f8fafc] px-3 py-2.5 leading-[1.6] break-all whitespace-pre-wrap text-[#334155]"
               >{{ formatJson(currentRow.requestParam) }}</pre>
           </el-descriptions-item>
           <el-descriptions-item label="错误信息">
             <pre
-              class="m-0 max-h-[220px] overflow-auto rounded-lg border border-[#fee2e2] bg-[#fef2f2] px-3 py-2.5 text-xs leading-[1.6] break-all whitespace-pre-wrap text-[#dc2626]"
+              class="m-0 max-h-[220px] overflow-auto rounded-lg border border-[#fee2e2] bg-[#fef2f2] px-3 py-2.5 leading-[1.6] break-all whitespace-pre-wrap text-[#dc2626]"
               >{{ currentRow.errorMsg || '-' }}</pre>
           </el-descriptions-item>
         </el-descriptions>
@@ -186,6 +186,7 @@
 <script setup lang="ts">
 import type { OperLog } from '@/api'
 import { useOperLogStore } from '@/stores/operLog'
+import { rowIndex } from '@/utils/table'
 
 const store = useOperLogStore()
 

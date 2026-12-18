@@ -23,6 +23,24 @@ export interface Device {
   updatedAt?: string
 }
 
+/** 实时监控地图点位（设备全量，轻量字段） */
+export interface DeviceMapPoint {
+  id: number
+  deviceNo: string
+  deviceName?: string
+  /** 状态: 0离线 1在线 2故障 3停用 */
+  status: number
+  lastLng?: number
+  lastLat?: number
+  lastReportTime?: string
+  groupId?: number
+  groupName?: string
+  ownerId?: number
+  ownerName?: string
+  /** 是否具备有效经纬度 */
+  hasLocation: boolean
+}
+
 export interface DeviceQuery {
   keyword?: string
   status?: number

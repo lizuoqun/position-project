@@ -31,7 +31,7 @@ export const useLoginLogStore = defineStore('loginLog', () => {
 
   const dateRange = ref<[string, string] | null>(null)
   const pageNum = ref(1)
-  const pageSize = ref(10)
+  const pageSize = ref(20)
   const total = ref(0)
   const list = ref<LoginLog[]>([])
   const loading = ref(false)

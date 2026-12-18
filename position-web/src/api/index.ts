@@ -1,6 +1,7 @@
 import request from './request'
 import type {
   Device,
+  DeviceMapPoint,
   DeviceQuery,
   DeviceSaveData,
   DeviceGroup,
@@ -26,7 +27,16 @@ import type {
   LoginLog,
   LoginLogQuery,
   OperLog,
-  OperLogQuery
+  OperLogQuery,
+  Geofence,
+  GeofenceQuery,
+  GeofenceSaveData,
+  AlertRule,
+  AlertRuleQuery,
+  AlertRuleSaveData,
+  AlertRecord,
+  AlertRecordQuery,
+  AlertHandleData
 } from '@/types'
 
 export type * from '@/types'
@@ -43,6 +53,8 @@ export const deviceApi = {
   /** 分页查询设备 */
   page: (params: DeviceQuery) =>
     request.get('/device', { params }) as unknown as Promise<PageResult<Device>>,
+  /** 实时监控：全量设备地图点位 */
+  mapPoints: () => request.get('/device/map-points') as unknown as Promise<DeviceMapPoint[]>,
   /** 设备详情 */
   detail: (id: number) => request.get(`/device/${id}`) as unknown as Promise<Device>,
   /** 新增设备 */
@@ -94,9 +106,9 @@ export const dictApi = {
   updateType: (id: number, data: DictTypeSaveData) => request.put(`/dict/type/${id}`, data),
   /** 删除字典类型 */
   deleteType: (id: number) => request.delete(`/dict/type/${id}`),
-  /** 分页查询字典项 */
-  pageDatas: (params: DictDataQuery) =>
-    request.get('/dict/data', { params }) as unknown as Promise<PageResult<DictData>>,
+  /** 查询全部字典项（不分页） */
+  listDatas: (params: DictDataQuery) =>
+    request.get('/dict/data', { params }) as unknown as Promise<DictData[]>,
   /** 字典项详情 */
   getData: (id: number) => request.get(`/dict/data/${id}`) as unknown as Promise<DictData>,
   /** 新增字典项 */
@@ -196,4 +208,38 @@ export const loginLogApi = {
 export const operLogApi = {
   list: (params: OperLogQuery) =>
     request.get('/oper-log', { params }) as unknown as Promise<PageResult<OperLog>>
+}
+
+/** 围栏管理 */
+export const geofenceApi = {
+  page: (params: GeofenceQuery) =>
+    request.get('/geofence', { params }) as unknown as Promise<PageResult<Geofence>>,
+  detail: (id: number) => request.get(`/geofence/${id}`) as unknown as Promise<Geofence>,
+  create: (data: GeofenceSaveData) => request.post('/geofence', data),
+  update: (id: number, data: GeofenceSaveData) => request.put(`/geofence/${id}`, data),
+  remove: (id: number) => request.delete(`/geofence/${id}`),
+  changeStatus: (id: number, status: number) =>
+    request.put(`/geofence/${id}/status`, null, { params: { status } })
+}
+
+/** 告警规则管理 */
+export const alertRuleApi = {
+  page: (params: AlertRuleQuery) =>
+    request.get('/alert-rule', { params }) as unknown as Promise<PageResult<AlertRule>>,
+  detail: (id: number) => request.get(`/alert-rule/${id}`) as unknown as Promise<AlertRule>,
+  create: (data: AlertRuleSaveData) => request.post('/alert-rule', data),
+  update: (id: number, data: AlertRuleSaveData) => request.put(`/alert-rule/${id}`, data),
+  remove: (id: number) => request.delete(`/alert-rule/${id}`),
+  changeStatus: (id: number, status: number) =>
+    request.put(`/alert-rule/${id}/status`, null, { params: { status } })
+}
+
+/** 告警记录管理 */
+export const alertRecordApi = {
+  page: (params: AlertRecordQuery) =>
+    request.get('/alert-record', { params }) as unknown as Promise<PageResult<AlertRecord>>,
+  detail: (id: number) => request.get(`/alert-record/${id}`) as unknown as Promise<AlertRecord>,
+  handle: (data: AlertHandleData) =>
+    request.post('/alert-record/handle', data) as unknown as Promise<number>,
+  remove: (id: number) => request.delete(`/alert-record/${id}`)
 }

@@ -56,6 +56,13 @@
       <!-- 表格 -->
       <div class="min-h-0 flex-1">
         <el-table v-loading="loading" :data="list" height="100%" stripe empty-text="暂无用户">
+          <el-table-column
+            type="index"
+            :index="rowIndex(pageNum, pageSize)"
+            label="序号"
+            width="70"
+            align="center"
+          />
           <el-table-column prop="username" label="登录账号" width="140" show-overflow-tooltip>
             <template #default="{ row }">
               <div class="flex items-center gap-2">
@@ -63,33 +70,18 @@
                   {{ (row.nickname || row.username || '?').slice(0, 1).toUpperCase() }}
                 </el-avatar>
                 <span class="font-medium text-[#0f172a]">{{ row.username }}</span>
-                <el-tag v-if="row.username === 'admin'" type="danger" effect="plain" size="small"
-                  >管理员</el-tag
-                >
+                <el-tag v-if="row.username === 'admin'" type="danger" effect="plain">管理员</el-tag>
               </div>
             </template>
           </el-table-column>
-          <el-table-column prop="nickname" label="昵称" min-width="110" show-overflow-tooltip>
-            <template #default="{ row }">
-              <span class="text-[#334155]">{{ row.nickname || '-' }}</span>
-            </template>
-          </el-table-column>
-          <el-table-column prop="phone" label="手机号" width="130">
-            <template #default="{ row }">
-              <span class="text-[12px] text-[#64748b]">{{ row.phone || '-' }}</span>
-            </template>
-          </el-table-column>
-          <el-table-column prop="email" label="邮箱" min-width="150" show-overflow-tooltip>
-            <template #default="{ row }">
-              <span class="text-[12px] text-[#64748b]">{{ row.email || '-' }}</span>
-            </template>
-          </el-table-column>
+          <el-table-column prop="nickname" label="昵称" min-width="110" show-overflow-tooltip />
+          <el-table-column prop="phone" label="手机号" width="130" />
+          <el-table-column prop="email" label="邮箱" min-width="150" show-overflow-tooltip />
           <el-table-column label="状态" width="90" align="center">
             <template #default="{ row }">
               <el-switch
                 :model-value="row.status === 1"
                 :disabled="row.username === 'admin'"
-                size="small"
                 @change="(val: boolean) => toggleStatus(row, val)"
               />
             </template>
@@ -101,18 +93,14 @@
             show-overflow-tooltip
           >
             <template #default="{ row }">
-              <div v-if="row.lastLoginTime" class="text-[12px] leading-tight text-[#64748b]">
+              <div v-if="row.lastLoginTime" class="leading-tight text-[#64748b]">
                 <div>{{ row.lastLoginTime }}</div>
                 <div class="text-[#94a3b8]">{{ row.lastLoginIp || '-' }}</div>
               </div>
               <span v-else class="text-[#cbd5e1]">未登录</span>
             </template>
           </el-table-column>
-          <el-table-column prop="createdAt" label="创建时间" width="160">
-            <template #default="{ row }">
-              <span class="text-[12px] text-[#64748b]">{{ row.createdAt || '-' }}</span>
-            </template>
-          </el-table-column>
+          <el-table-column prop="createdAt" label="创建时间" width="160" />
           <el-table-column label="操作" width="220" fixed="right" align="center">
             <template #default="{ row }">
               <el-button link type="primary" @click="openDialog(row)">编辑</el-button>
@@ -137,7 +125,7 @@
           v-model:current-page="pageNum"
           v-model:page-size="pageSize"
           :total="total"
-          :page-sizes="[10, 20, 50, 100]"
+          :page-sizes="[20, 50, 100]"
           layout="total, sizes, prev, pager, next, jumper"
           background
           @size-change="changePageSize"
@@ -198,7 +186,7 @@
 
     <!-- 重置密码 -->
     <el-dialog v-model="pwdDialogVisible" title="重置密码" width="440px" destroy-on-close>
-      <p class="mb-3 text-[13px] text-[#64748b]">
+      <p class="mb-3 text-[#64748b]">
         为用户「{{ pwdTarget?.nickname || pwdTarget?.username }}」设置新密码
       </p>
       <el-form ref="pwdFormRef" :model="pwdForm" :rules="pwdRules" label-width="90px">
@@ -235,6 +223,7 @@ import type { FormInstance } from 'element-plus'
 import { userApi } from '@/api'
 import { useSystemUserStore } from '@/stores/systemUser'
 import type { SysUser, UserSaveData } from '@/types'
+import { rowIndex } from '@/utils/table'
 
 const store = useSystemUserStore()
 

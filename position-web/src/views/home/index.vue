@@ -5,19 +5,15 @@
       class="flex items-center justify-between gap-5 rounded-[14px] bg-[radial-gradient(520px_240px_at_88%_10%,rgba(56,189,248,0.35),transparent_65%),linear-gradient(120deg,#0b2a4a_0%,#123f6e_55%,#0d5c8c_100%)] px-7 py-6 text-[#e8f1ff] shadow-[0_10px_24px_rgba(11,42,74,0.18)] max-[640px]:flex-col max-[640px]:items-start"
     >
       <div>
-        <p class="mb-1.5 text-[13px] tracking-[0.02em] text-[#9ec5ea]">
-          {{ greeting }}，{{ displayName }}
-        </p>
+        <p class="mb-1.5 tracking-[0.02em] text-[#9ec5ea]">{{ greeting }}，{{ displayName }}</p>
         <h2 class="mb-2 text-[22px] font-bold tracking-[0.02em] text-white">
           欢迎使用设备位置实时监控平台
         </h2>
-        <p class="text-[13px] text-[#b6d4ee]">
-          实时掌握设备位置动态，轨迹查询、设备管理、越界告警一站搞定
-        </p>
+        <p class="text-[#b6d4ee]">实时掌握设备位置动态，轨迹查询、设备管理、越界告警一站搞定</p>
       </div>
       <div class="flex flex-col items-end gap-1 whitespace-nowrap max-[640px]:items-start">
         <span class="text-[18px] font-semibold text-white">{{ today }}</span>
-        <span class="text-xs text-[#9ec5ea]">{{ week }}</span>
+        <span class="text-[#9ec5ea]">{{ week }}</span>
       </div>
     </section>
 
@@ -35,7 +31,7 @@
           <el-icon :size="22"><component :is="item.icon" /></el-icon>
         </div>
         <div>
-          <p class="text-[13px] text-[#64748b]">{{ item.label }}</p>
+          <p class="text-[#64748b]">{{ item.label }}</p>
           <p class="mt-1.5 text-[24px] leading-none font-bold text-[#0f172a]">{{ item.value }}</p>
         </div>
       </div>
@@ -47,8 +43,8 @@
         class="rounded-xl border border-[#eef2f7] bg-white px-5 py-[18px] shadow-[0_2px_10px_rgba(15,23,42,0.04)]"
       >
         <div class="mb-4 flex items-baseline justify-between">
-          <h3 class="text-[15px] font-semibold text-[#0f172a]">快捷入口</h3>
-          <span class="text-xs text-[#94a3b8]">常用功能一键直达</span>
+          <h3 class="font-semibold text-[#0f172a]">快捷入口</h3>
+          <span class="text-[#94a3b8]">常用功能一键直达</span>
         </div>
         <div class="grid grid-cols-2 gap-3">
           <button
@@ -64,8 +60,8 @@
             >
               <el-icon :size="20"><component :is="entry.icon" /></el-icon>
             </span>
-            <span class="text-sm font-semibold text-[#1e293b]">{{ entry.title }}</span>
-            <span class="text-xs text-[#94a3b8]">{{ entry.desc }}</span>
+            <span class="font-semibold text-[#1e293b]">{{ entry.title }}</span>
+            <span class="text-[#94a3b8]">{{ entry.desc }}</span>
           </button>
         </div>
       </div>
@@ -75,8 +71,8 @@
         class="rounded-xl border border-[#eef2f7] bg-white px-5 py-[18px] shadow-[0_2px_10px_rgba(15,23,42,0.04)]"
       >
         <div class="mb-4 flex items-baseline justify-between">
-          <h3 class="text-[15px] font-semibold text-[#0f172a]">平台能力</h3>
-          <span class="text-xs text-[#94a3b8]">核心特性</span>
+          <h3 class="font-semibold text-[#0f172a]">平台能力</h3>
+          <span class="text-[#94a3b8]">核心特性</span>
         </div>
         <ul class="m-0 flex list-none flex-col gap-3.5 p-0">
           <li v-for="feat in features" :key="feat.title" class="flex items-start gap-2.5">
@@ -84,8 +80,8 @@
               class="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[linear-gradient(135deg,#38bdf8,#2563eb)] shadow-[0_0_0_3px_rgba(56,189,248,0.15)]"
             ></span>
             <div>
-              <p class="text-[13px] font-semibold text-[#1e293b]">{{ feat.title }}</p>
-              <p class="mt-[3px] text-xs leading-[1.6] text-[#64748b]">{{ feat.desc }}</p>
+              <p class="font-semibold text-[#1e293b]">{{ feat.title }}</p>
+              <p class="mt-[3px] leading-[1.6] text-[#64748b]">{{ feat.desc }}</p>
             </div>
           </li>
         </ul>

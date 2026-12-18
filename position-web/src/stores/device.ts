@@ -82,7 +82,7 @@ export const useDeviceStore = defineStore('device', () => {
   const list = ref<Device[]>([])
   const loading = ref(false)
   const pageNum = ref(1)
-  const pageSize = ref(10)
+  const pageSize = ref(20)
   const total = ref(0)
 
   const buildQuery = (): DeviceQuery => ({

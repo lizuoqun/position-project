@@ -66,6 +66,13 @@
     >
       <div class="min-h-0 flex-1">
         <el-table v-loading="loading" :data="list" height="100%" stripe empty-text="暂无登录日志">
+          <el-table-column
+            type="index"
+            :index="rowIndex(pageNum, pageSize)"
+            label="序号"
+            width="70"
+            align="center"
+          />
           <el-table-column label="时间" width="180">
             <template #default="{ row }">
               <span class="text-[#334155] tabular-nums">{{ formatTime(row.loginTime) }}</span>
@@ -87,17 +94,13 @@
             </template>
           </el-table-column>
           <el-table-column prop="ip" label="IP 地址" width="150" show-overflow-tooltip />
-          <el-table-column prop="msg" label="提示信息" min-width="180" show-overflow-tooltip>
-            <template #default="{ row }">{{ row.msg || '-' }}</template>
-          </el-table-column>
+          <el-table-column prop="msg" label="提示信息" width="180" show-overflow-tooltip />
           <el-table-column
             prop="userAgent"
             label="User-Agent"
             min-width="260"
             show-overflow-tooltip
-          >
-            <template #default="{ row }">{{ row.userAgent || '-' }}</template>
-          </el-table-column>
+          />
         </el-table>
       </div>
 
@@ -106,7 +109,7 @@
           v-model:current-page="pageNum"
           v-model:page-size="pageSize"
           :total="total"
-          :page-sizes="[10, 20, 50, 100]"
+          :page-sizes="[20, 50, 100]"
           layout="total, sizes, prev, pager, next, jumper"
           background
           @size-change="changePageSize"
@@ -119,6 +122,7 @@
 
 <script setup lang="ts">
 import { useLoginLogStore } from '@/stores/loginLog'
+import { rowIndex } from '@/utils/table'
 
 const store = useLoginLogStore()
 

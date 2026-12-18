@@ -119,11 +119,8 @@ public class DictService {
     // 字典数据
     // ------------------------------------------------------------------
 
-    /** 分页查询字典数据 */
-    public PageResult<SysDictData> pageDatas(DictDataQuery query) {
-        long pageNum = Math.max(query.getPageNum(), 1);
-        long pageSize = normalizePageSize(query.getPageSize());
-
+    /** 查询字典数据（全量不分页：字典项数据量很小） */
+    public List<SysDictData> listDatas(DictDataQuery query) {
         LambdaQueryWrapper<SysDictData> wrapper = new LambdaQueryWrapper<SysDictData>()
                 .eq(StringUtils.hasText(query.getDictType()), SysDictData::getDictType, query.getDictType())
                 .like(StringUtils.hasText(query.getDictLabel()), SysDictData::getDictLabel, query.getDictLabel())
@@ -132,7 +129,7 @@ public class DictService {
                 .orderByAsc(SysDictData::getDictSort)
                 .orderByAsc(SysDictData::getId);
 
-        return PageResult.of(dictDataMapper.selectPage(new Page<>(pageNum, pageSize), wrapper));
+        return dictDataMapper.selectList(wrapper);
     }
 
     /** 按字典类型查询启用的字典项（供前端回显） */

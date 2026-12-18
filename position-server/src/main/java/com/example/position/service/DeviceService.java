@@ -15,6 +15,7 @@ import com.example.position.mapper.DeviceGroupMapper;
 import com.example.position.mapper.DeviceMapper;
 import com.example.position.mapper.SysUserMapper;
 import com.example.position.mapper.UserDeviceMapper;
+import com.example.position.vo.DeviceMapPointVO;
 import com.example.position.vo.DeviceUserVO;
 import com.example.position.vo.DeviceVO;
 import lombok.RequiredArgsConstructor;
@@ -72,6 +73,33 @@ public class DeviceService {
                 page.getTotal(),
                 page.getCurrent(),
                 page.getSize());
+    }
+
+    /** 实时监控：全量设备地图点位（不分页，仅返回展示所需字段） */
+    public List<DeviceMapPointVO> listMapPoints() {
+        List<Device> devices = deviceMapper.selectList(
+                new LambdaQueryWrapper<Device>().orderByAsc(Device::getId));
+        Map<Long, String> groupNames = loadGroupNames(devices.stream()
+                .map(Device::getGroupId).filter(Objects::nonNull).collect(Collectors.toSet()));
+        Map<Long, String> userNames = loadUserNames(devices.stream()
+                .map(Device::getOwnerId).filter(Objects::nonNull).collect(Collectors.toSet()));
+
+        return devices.stream().map(d -> {
+            DeviceMapPointVO vo = new DeviceMapPointVO();
+            vo.setId(d.getId());
+            vo.setDeviceNo(d.getDeviceNo());
+            vo.setDeviceName(d.getDeviceName());
+            vo.setStatus(d.getStatus());
+            vo.setLastLng(d.getLastLng());
+            vo.setLastLat(d.getLastLat());
+            vo.setLastReportTime(d.getLastReportTime());
+            vo.setGroupId(d.getGroupId());
+            vo.setGroupName(groupNames.get(d.getGroupId()));
+            vo.setOwnerId(d.getOwnerId());
+            vo.setOwnerName(userNames.get(d.getOwnerId()));
+            vo.setHasLocation(d.getLastLng() != null && d.getLastLat() != null);
+            return vo;
+        }).toList();
     }
 
     /** 设备详情 */

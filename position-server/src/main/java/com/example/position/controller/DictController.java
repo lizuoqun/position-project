@@ -83,10 +83,10 @@ public class DictController {
     // 字典数据（管理端）
     // ------------------------------------------------------------------
 
-    /** 分页查询字典数据 */
+    /** 查询全部字典项（不分页） */
     @GetMapping("/data")
-    public Result<PageResult<SysDictData>> pageDatas(DictDataQuery query) {
-        return Result.ok(dictService.pageDatas(query));
+    public Result<List<SysDictData>> listDatas(DictDataQuery query) {
+        return Result.ok(dictService.listDatas(query));
     }
 
     /** 字典数据详情 */

@@ -41,6 +41,7 @@
           stripe
           empty-text="暂无权限"
         >
+          <el-table-column type="index" label="序号" width="70" align="center" />
           <el-table-column prop="permName" label="权限名称" min-width="220">
             <template #default="{ row }">
               <span class="font-medium text-[#0f172a]">{{ row.permName }}</span>
@@ -48,41 +49,32 @@
           </el-table-column>
           <el-table-column label="类型" width="90" align="center">
             <template #default="{ row }">
-              <el-tag :type="typeTag(row.permType)" effect="plain" size="small">{{
+              <el-tag :type="typeTag(row.permType)" effect="plain">{{
                 typeLabel(row.permType)
               }}</el-tag>
             </template>
           </el-table-column>
           <el-table-column label="权限标识" width="150">
             <template #default="{ row }">
-              <code
-                v-if="row.permCode"
-                class="rounded bg-[#f1f5f9] px-1.5 py-0.5 text-[12px] text-[#334155]"
-                >{{ row.permCode }}</code
-              >
-              <span v-else class="text-[12px] text-[#94a3b8]">-</span>
+              <code v-if="row.permCode" class="rounded bg-[#f1f5f9] px-1.5 py-0.5 text-[#334155]">{{
+                row.permCode
+              }}</code>
+              <span v-else class="text-[#94a3b8]">-</span>
             </template>
           </el-table-column>
-          <el-table-column label="路由路径" width="160">
-            <template #default="{ row }">
-              <span class="text-[12px] text-[#64748b]">{{ row.path || '-' }}</span>
-            </template>
-          </el-table-column>
+          <el-table-column prop="path" label="路由路径" width="160" />
           <el-table-column prop="sort" label="排序" width="70" align="center" />
           <el-table-column label="显示" width="80" align="center">
             <template #default="{ row }">
-              <span
-                class="text-[12px]"
-                :class="row.visible === 1 ? 'text-[#16a34a]' : 'text-[#94a3b8]'"
-                >{{ row.visible === 1 ? '显示' : '隐藏' }}</span
-              >
+              <span :class="row.visible === 1 ? 'text-[#16a34a]' : 'text-[#94a3b8]'">{{
+                row.visible === 1 ? '显示' : '隐藏'
+              }}</span>
             </template>
           </el-table-column>
           <el-table-column label="状态" width="90" align="center">
             <template #default="{ row }">
               <el-switch
                 :model-value="row.status === 1"
-                size="small"
                 @change="(val: boolean) => toggleStatus(row, val)"
               />
             </template>

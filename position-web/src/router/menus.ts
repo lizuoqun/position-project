@@ -9,6 +9,15 @@ export const menuItems: MenuItem[] = [
   { path: '/monitor', title: '实时监控', icon: 'Location' },
   { path: '/track', title: '轨迹回放', icon: 'Route' },
   { path: '/device', title: '设备管理', icon: 'Cpu' },
+  {
+    path: '/fence-alert',
+    title: '围栏预警管理',
+    icon: 'WarningFilled',
+    children: [
+      { path: '/geofence', title: '围栏管理', icon: 'Aim' },
+      { path: '/alert', title: '预警管理', icon: 'Bell' }
+    ]
+  },
   { path: '/screen', title: '数据大屏', icon: 'DataBoard' },
   {
     path: '/system-log',

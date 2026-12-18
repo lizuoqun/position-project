@@ -37,8 +37,6 @@ export interface DictDataQuery {
   dictLabel?: string
   dictValue?: string
   status?: number
-  pageNum?: number
-  pageSize?: number
 }
 
 export interface DictTypeSaveData {

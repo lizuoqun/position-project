@@ -19,8 +19,4 @@ public class DictDataQuery {
 
     /** 状态: 1正常 0停用 */
     private Integer status;
-
-    private long pageNum = 1;
-
-    private long pageSize = 10;
 }
