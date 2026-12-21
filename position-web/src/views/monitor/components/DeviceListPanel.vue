@@ -1,6 +1,6 @@
 <template>
   <aside
-    class="absolute bottom-4 left-4 top-4 z-[1000] flex w-[450px] flex-col overflow-hidden rounded-xl border border-white/80 bg-white/95 shadow-[0_8px_30px_rgba(15,46,80,0.16)] backdrop-blur"
+    class="absolute bottom-4 left-4 top-4 z-[1000] flex w-[400px] flex-col overflow-hidden rounded-xl border border-white/80 bg-white/95 shadow-[0_8px_30px_rgba(15,46,80,0.16)] backdrop-blur"
   >
     <div class="flex items-center justify-between border-b border-[#eef2f7] px-4 py-3">
       <div class="flex items-center gap-2">

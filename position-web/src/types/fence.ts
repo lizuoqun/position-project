@@ -15,6 +15,10 @@ export interface Geofence {
   alertType: number
   /** 状态：1启用 0停用 */
   status: number
+  /** 围栏颜色 */
+  color?: string
+  /** 备注 */
+  remark?: string
   createdAt?: string
   updatedAt?: string
 }
@@ -39,6 +43,8 @@ export interface GeofenceSaveData {
   points?: string
   alertType: number
   status?: number
+  color?: string
+  remark?: string
 }
 
 /** 多边形顶点 */

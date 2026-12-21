@@ -33,7 +33,8 @@ CREATE STABLE IF NOT EXISTS `device_track` (
   `speed`     DOUBLE,           -- 速度 km/h
   `direction` SMALLINT,         -- 方向角 0-360
   `altitude`  DOUBLE,           -- 海拔(米, 可选)
-  `accuracy`  DOUBLE            -- 定位精度(米, 可选)
+  `accuracy`  DOUBLE,           -- 定位精度(米, 可选)
+  `battery`   INT               -- 电量(0-100, 可选)
 ) TAGS (
   `device_no` VARCHAR(64),      -- 设备编号, 与 MySQL device.device_no 对应
   `user_id`   BIGINT            -- 所属用户ID(便于按用户查询, 冗余)
@@ -41,29 +42,25 @@ CREATE STABLE IF NOT EXISTS `device_track` (
 
 -- ------------------------------------------------------------
 -- 三、子表(Child Table)
---   每台设备一张子表, 由接入服务在设备注册/首次上报时动态创建
+--   每台设备一张子表, 由后端 TdengineTrackService 在上报写入时自动创建
+--   约定子表名: t_device_<deviceId>, 首次写入通过 INSERT INTO ... USING ... TAGS 自动建表
 --   语法: CREATE TABLE [子表名] USING [超级表] TAGS (标签值...)
 -- ------------------------------------------------------------
 
--- 示例: 为设备 DEV001 建子表(子表名用 t_ + 设备编号, 需规范化特殊字符)
-CREATE TABLE IF NOT EXISTS `t_DEV001` USING `device_track`
+-- 示例: 设备 ID=1 的子表
+CREATE TABLE IF NOT EXISTS `t_device_1` USING `device_track`
   TAGS ('DEV001', 1);
 
-CREATE TABLE IF NOT EXISTS `t_DEV002` USING `device_track`
+CREATE TABLE IF NOT EXISTS `t_device_2` USING `device_track`
   TAGS ('DEV002', 1);
-
--- 实际由应用动态生成, Java 示例:
---   String sql = String.format(
---     "CREATE TABLE IF NOT EXISTS `t_%s` USING `device_track` TAGS ('%s', %d)",
---     deviceNo, deviceNo, userId);
 
 -- ------------------------------------------------------------
 -- 四、常用查询示例
 -- ------------------------------------------------------------
 
--- 4.1 查询某设备某时间段的轨迹(用于地图绘制)
+-- 4.1 查询某设备某时间段的轨迹(用于地图绘制, 设备 ID=1)
 SELECT ts, lng, lat, speed, direction
-FROM `t_DEV001`
+FROM `t_device_1`
 WHERE ts >= '2026-12-17 00:00:00.000' AND ts < '2026-12-18 00:00:00.000'
 ORDER BY ts ASC;
 
@@ -81,17 +78,17 @@ GROUP BY device_no;
 
 -- 4.4 轨迹降采样(点数过多时抽稀, 每 10 秒取一点, 前端绘制优化)
 SELECT ts, lng, lat
-FROM `t_DEV001`
+FROM `t_device_1`
 WHERE ts >= NOW - 1d
 INTERVAL(10s);
 
 -- ------------------------------------------------------------
 -- 五、写入说明
---   消费服务批量写入, 示例:
---   INSERT INTO t_DEV001 VALUES
---     ('2026-12-17 09:00:00.000', 116.397428, 39.90923, 36.5, 90, 45.2, 5.0)
---     ('2026-12-17 09:00:05.000', 116.397980, 39.90980, 38.0, 92, 45.5, 4.8);
---   建议: 每批 100~1000 行, 用 stmt/参数化批量写, 避免单条写入
+--   后端 TdengineTrackService 在每次位置上报时同步写入一条:
+--   INSERT INTO `t_device_1` USING `device_track` TAGS ('DEV001', 1) VALUES
+--     (1765933200000, 116.397428, 39.90923, 36.5, 90, 45.2, 5.0, 86);
+--   时间戳为毫秒级 epoch(业务时区 Asia/Shanghai), 避免服务端时区歧义
+--   高频场景(接入 MQTT/Kafka 消费链路后)建议每批 100~1000 行批量写入
 --   乱序: TDengine 按 ts 自动排序, 但上报乱序不宜超过 reconfig 的乱序窗口
 -- ------------------------------------------------------------
 

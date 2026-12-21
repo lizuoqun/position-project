@@ -1,11 +1,14 @@
 package com.example.position.controller;
 
+import com.example.position.annotation.OperLog;
 import com.example.position.common.PageResult;
 import com.example.position.common.Result;
 import com.example.position.dto.AlertRuleQuery;
 import com.example.position.dto.AlertRuleSaveRequest;
+import com.example.position.security.DataScopeHelper;
 import com.example.position.service.AlertRuleService;
 import com.example.position.vo.AlertRuleVO;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -27,47 +30,55 @@ import org.springframework.web.bind.annotation.RestController;
 public class AlertRuleController {
 
     private final AlertRuleService ruleService;
+    private final DataScopeHelper dataScopeHelper;
 
-    /** 分页查询告警规则 */
+    /** 分页查询告警规则（普通用户仅本人规则） */
     @GetMapping
-    public Result<PageResult<AlertRuleVO>> pageRules(AlertRuleQuery query) {
-        return Result.ok(ruleService.pageRules(query));
+    public Result<PageResult<AlertRuleVO>> pageRules(AlertRuleQuery query, HttpServletRequest request) {
+        return Result.ok(ruleService.pageRules(query, dataScopeHelper.requireScope(request)));
     }
 
     /** 告警规则详情 */
     @GetMapping("/{id}")
-    public Result<AlertRuleVO> getRule(@PathVariable Long id) {
-        return Result.ok(ruleService.getRule(id));
+    public Result<AlertRuleVO> getRule(@PathVariable Long id, HttpServletRequest request) {
+        return Result.ok(ruleService.getRule(id, dataScopeHelper.requireScope(request)));
     }
 
     /** 新增告警规则 */
     @PostMapping
-    public Result<Void> createRule(@Valid @RequestBody AlertRuleSaveRequest request) {
-        request.setId(null);
-        ruleService.saveRule(request);
+    @OperLog(module = "预警管理", type = "新增", description = "新增预警规则")
+    public Result<Void> createRule(@Valid @RequestBody AlertRuleSaveRequest body,
+                                   HttpServletRequest request) {
+        body.setId(null);
+        ruleService.saveRule(body, dataScopeHelper.requireScope(request));
         return Result.ok();
     }
 
     /** 修改告警规则 */
     @PutMapping("/{id}")
+    @OperLog(module = "预警管理", type = "修改", description = "修改预警规则")
     public Result<Void> updateRule(@PathVariable Long id,
-                                   @Valid @RequestBody AlertRuleSaveRequest request) {
-        request.setId(id);
-        ruleService.saveRule(request);
+                                   @Valid @RequestBody AlertRuleSaveRequest body,
+                                   HttpServletRequest request) {
+        body.setId(id);
+        ruleService.saveRule(body, dataScopeHelper.requireScope(request));
         return Result.ok();
     }
 
     /** 删除告警规则 */
     @DeleteMapping("/{id}")
-    public Result<Void> deleteRule(@PathVariable Long id) {
-        ruleService.deleteRule(id);
+    @OperLog(module = "预警管理", type = "删除", description = "删除预警规则")
+    public Result<Void> deleteRule(@PathVariable Long id, HttpServletRequest request) {
+        ruleService.deleteRule(id, dataScopeHelper.requireScope(request));
         return Result.ok();
     }
 
     /** 启用 / 停用告警规则 */
     @PutMapping("/{id}/status")
-    public Result<Void> changeStatus(@PathVariable Long id, @RequestParam Integer status) {
-        ruleService.changeStatus(id, status);
+    @OperLog(module = "预警管理", type = "修改", description = "修改预警规则状态")
+    public Result<Void> changeStatus(@PathVariable Long id, @RequestParam Integer status,
+                                     HttpServletRequest request) {
+        ruleService.changeStatus(id, status, dataScopeHelper.requireScope(request));
         return Result.ok();
     }
 }

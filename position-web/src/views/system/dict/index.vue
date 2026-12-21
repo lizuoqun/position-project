@@ -133,15 +133,7 @@
               <el-table-column label="操作" width="130" fixed="right" align="center">
                 <template #default="{ row }">
                   <el-button link type="primary" @click="openDataDialog(row)">编辑</el-button>
-                  <el-popconfirm
-                    title="确认删除该字典项？"
-                    width="180"
-                    @confirm="deleteData(row.id)"
-                  >
-                    <template #reference>
-                      <el-button link type="danger">删除</el-button>
-                    </template>
-                  </el-popconfirm>
+                  <el-button link type="danger" @click="openDeleteData(row)">删除</el-button>
                 </template>
               </el-table-column>
             </el-table>
@@ -154,115 +146,33 @@
     </div>
 
     <!-- 字典类型表单 -->
-    <el-dialog
-      v-model="typeDialogVisible"
-      :title="typeFormMode === 'create' ? '新增字典类型' : '编辑字典类型'"
-      width="480px"
-      destroy-on-close
-    >
-      <el-form ref="typeFormRef" :model="typeForm" :rules="typeRules" label-width="100px">
-        <el-form-item label="字典名称" prop="dictName">
-          <el-input v-model="typeForm.dictName" placeholder="如：设备状态" maxlength="128" />
-        </el-form-item>
-        <el-form-item label="类型标识" prop="dictType">
-          <el-input v-model="typeForm.dictType" placeholder="如：device_status" maxlength="128" />
-        </el-form-item>
-        <el-form-item label="状态">
-          <el-select v-model="typeForm.status" class="w-full!">
-            <el-option label="正常" :value="1" />
-            <el-option label="停用" :value="0" />
-          </el-select>
-        </el-form-item>
-        <el-form-item label="备注">
-          <el-input
-            v-model="typeForm.remark"
-            type="textarea"
-            :rows="2"
-            maxlength="255"
-            placeholder="选填"
-          />
-        </el-form-item>
-      </el-form>
-      <template #footer>
-        <el-button @click="typeDialogVisible = false">取消</el-button>
-        <el-button type="primary" :loading="typeSubmitting" @click="submitType">确定</el-button>
-      </template>
-    </el-dialog>
+    <DictTypeDialog v-model="typeDialogVisible" :dict-type="editingType" @success="loadTypes" />
 
     <!-- 字典项表单 -->
-    <el-dialog
+    <DictDataDialog
       v-model="dataDialogVisible"
-      :title="dataFormMode === 'create' ? '新增字典项' : '编辑字典项'"
-      width="520px"
-      destroy-on-close
-    >
-      <el-form ref="dataFormRef" :model="dataForm" :rules="dataRules" label-width="100px">
-        <el-form-item label="字典类型" prop="dictType">
-          <el-select v-model="dataForm.dictType" class="w-full!" filterable>
-            <el-option
-              v-for="item in allTypes"
-              :key="item.id"
-              :label="`${item.dictName}（${item.dictType}）`"
-              :value="item.dictType"
-            />
-          </el-select>
-        </el-form-item>
-        <el-form-item label="字典值" prop="dictValue">
-          <el-input v-model="dataForm.dictValue" placeholder="如：1" maxlength="64" />
-        </el-form-item>
-        <el-form-item label="显示文本" prop="dictLabel">
-          <el-input v-model="dataForm.dictLabel" placeholder="如：在线" maxlength="128" />
-        </el-form-item>
-        <el-form-item label="排序">
-          <el-input-number v-model="dataForm.dictSort" :min="0" :max="9999" />
-        </el-form-item>
-        <el-form-item label="样式类">
-          <el-select
-            v-model="dataForm.cssClass"
-            placeholder="默认（无着色）"
-            clearable
-            class="w-full!"
-          >
-            <el-option label="success（成功/绿）" value="success" />
-            <el-option label="danger（危险/红）" value="danger" />
-            <el-option label="warning（警告/橙）" value="warning" />
-            <el-option label="info（信息/灰）" value="info" />
-            <el-option label="primary（主色/蓝）" value="primary" />
-          </el-select>
-        </el-form-item>
-        <el-form-item label="设为默认">
-          <el-switch v-model="dataForm.isDefault" :active-value="1" :inactive-value="0" />
-        </el-form-item>
-        <el-form-item label="状态">
-          <el-select v-model="dataForm.status" class="w-full!">
-            <el-option label="正常" :value="1" />
-            <el-option label="停用" :value="0" />
-          </el-select>
-        </el-form-item>
-        <el-form-item label="备注">
-          <el-input
-            v-model="dataForm.remark"
-            type="textarea"
-            :rows="2"
-            maxlength="255"
-            placeholder="选填"
-          />
-        </el-form-item>
-      </el-form>
-      <template #footer>
-        <el-button @click="dataDialogVisible = false">取消</el-button>
-        <el-button type="primary" :loading="dataSubmitting" @click="submitData">确定</el-button>
-      </template>
-    </el-dialog>
+      :dict-data="editingData"
+      :default-dict-type="selectedType?.dictType"
+      :all-types="allTypes"
+      @success="fetchList"
+    />
+
+    <!-- 删除字典项确认 -->
+    <ConfirmDialog
+      v-model="deleteDataVisible"
+      title="确认删除该字典项？"
+      type="danger"
+      @confirm="handleDeleteData"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
-import { ElMessage } from 'element-plus'
-import type { FormInstance } from 'element-plus'
-import { dictApi } from '@/api'
 import { useSystemDictStore } from '@/stores/systemDict'
-import type { DictData, DictDataSaveData, DictType, DictTypeSaveData } from '@/types'
+import type { DictData, DictType } from '@/types'
+import ConfirmDialog from '@/components/ConfirmDialog.vue'
+import DictDataDialog from './components/DictDataDialog.vue'
+import DictTypeDialog from './components/DictTypeDialog.vue'
 
 const store = useSystemDictStore()
 
@@ -290,112 +200,32 @@ const {
 
 // ---------- 字典类型表单 ----------
 const typeDialogVisible = ref(false)
-const typeFormMode = ref<'create' | 'edit'>('create')
-const typeSubmitting = ref(false)
-const typeFormRef = ref<FormInstance>()
-const typeForm = reactive<DictTypeSaveData>({
-  dictName: '',
-  dictType: '',
-  status: 1,
-  remark: ''
-})
-const typeRules = {
-  dictName: [{ required: true, message: '请输入字典名称', trigger: 'blur' }],
-  dictType: [{ required: true, message: '请输入字典类型标识', trigger: 'blur' }]
-}
-
+const editingType = ref<DictType | null>(null)
 const openTypeDialog = (row?: DictType) => {
-  typeFormMode.value = row ? 'edit' : 'create'
-  typeForm.id = row?.id
-  typeForm.dictName = row?.dictName ?? ''
-  typeForm.dictType = row?.dictType ?? ''
-  typeForm.status = row?.status ?? 1
-  typeForm.remark = row?.remark ?? ''
-  typeFormRef.value?.clearValidate()
+  editingType.value = row ?? null
   typeDialogVisible.value = true
-}
-
-const submitType = async () => {
-  try {
-    await typeFormRef.value?.validate()
-  } catch {
-    return
-  }
-  typeSubmitting.value = true
-  try {
-    if (typeFormMode.value === 'create') {
-      await dictApi.createType(typeForm)
-      ElMessage.success('新增成功')
-    } else {
-      await dictApi.updateType(typeForm.id!, typeForm)
-      ElMessage.success('修改成功')
-    }
-    typeDialogVisible.value = false
-    await loadTypes()
-  } finally {
-    typeSubmitting.value = false
-  }
 }
 
 // ---------- 字典项表单 ----------
 const dataDialogVisible = ref(false)
-const dataFormMode = ref<'create' | 'edit'>('create')
-const dataSubmitting = ref(false)
-const dataFormRef = ref<FormInstance>()
-const dataForm = reactive<DictDataSaveData>({
-  dictType: '',
-  dictValue: '',
-  dictLabel: '',
-  dictSort: 0,
-  cssClass: '',
-  isDefault: 0,
-  status: 1,
-  remark: ''
-})
-const dataRules = {
-  dictType: [{ required: true, message: '请选择字典类型', trigger: 'change' }],
-  dictValue: [{ required: true, message: '请输入字典值', trigger: 'blur' }],
-  dictLabel: [{ required: true, message: '请输入显示文本', trigger: 'blur' }]
-}
-
+const editingData = ref<DictData | null>(null)
 const openDataDialog = (row?: DictData) => {
-  dataFormMode.value = row ? 'edit' : 'create'
-  dataForm.id = row?.id
-  dataForm.dictType = row?.dictType ?? selectedType.value?.dictType ?? ''
-  dataForm.dictValue = row?.dictValue ?? ''
-  dataForm.dictLabel = row?.dictLabel ?? ''
-  dataForm.dictSort = row?.dictSort ?? 0
-  dataForm.cssClass = row?.cssClass ?? ''
-  dataForm.isDefault = row?.isDefault ?? 0
-  dataForm.status = row?.status ?? 1
-  dataForm.remark = row?.remark ?? ''
-  dataFormRef.value?.clearValidate()
+  editingData.value = row ?? null
   dataDialogVisible.value = true
-}
-
-const submitData = async () => {
-  try {
-    await dataFormRef.value?.validate()
-  } catch {
-    return
-  }
-  dataSubmitting.value = true
-  try {
-    if (dataFormMode.value === 'create') {
-      await dictApi.createData(dataForm)
-      ElMessage.success('新增成功')
-    } else {
-      await dictApi.updateData(dataForm.id!, dataForm)
-      ElMessage.success('修改成功')
-    }
-    dataDialogVisible.value = false
-    await fetchList()
-  } finally {
-    dataSubmitting.value = false
-  }
 }
 
 onMounted(() => {
   loadTypes().then(fetchList)
 })
+
+// ---------- 删除字典项 ----------
+const deleteDataVisible = ref(false)
+const deletingDataId = ref<number | null>(null)
+const openDeleteData = (row: DictData) => {
+  deletingDataId.value = row.id
+  deleteDataVisible.value = true
+}
+const handleDeleteData = () => {
+  if (deletingDataId.value != null) deleteData(deletingDataId.value)
+}
 </script>

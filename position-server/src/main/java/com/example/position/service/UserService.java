@@ -11,6 +11,7 @@ import com.example.position.dto.UserQuery;
 import com.example.position.dto.UserSaveRequest;
 import com.example.position.entity.SysUser;
 import com.example.position.mapper.SysUserMapper;
+import com.example.position.security.DataScopeHelper;
 import com.example.position.vo.UserVO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -27,6 +28,8 @@ import java.util.List;
 public class UserService {
 
     private final SysUserMapper userMapper;
+    private final DataScopeHelper dataScopeHelper;
+    private final FileService fileService;
 
     /** 内置超级管理员账号，禁止删除，避免系统无管理员可用 */
     private static final String BUILTIN_ADMIN = "admin";
@@ -51,9 +54,12 @@ public class UserService {
                 page.getSize());
     }
 
-    /** 用户详情（脱敏） */
+    /** 用户详情（脱敏，附带是否超级管理员标识） */
     public UserVO getUser(Long id) {
-        return UserVO.from(requireUser(id));
+        SysUser user = requireUser(id);
+        UserVO vo = UserVO.from(user);
+        vo.setAdmin(dataScopeHelper.isSuperAdmin(user.getId()));
+        return vo;
     }
 
     /** 新增或修改用户 */
@@ -90,6 +96,11 @@ public class UserService {
         applyCommonFields(entity, req, username, phone);
         entity.setStatus(req.getStatus() == null ? existing.getStatus() : req.getStatus());
         userMapper.updateById(entity);
+        // 头像变更后清理旧文件（仅本系统上传的头像，且确认无其他用户引用）
+        String oldAvatar = existing.getAvatar();
+        if (oldAvatar != null && !oldAvatar.equals(entity.getAvatar())) {
+            fileService.cleanupAvatarIfUnused(oldAvatar);
+        }
     }
 
     /** 删除用户（逻辑删除）；内置管理员禁止删除 */
@@ -99,6 +110,7 @@ public class UserService {
             throw new BusinessException("内置管理员账号不允许删除");
         }
         userMapper.deleteById(id);
+        fileService.cleanupAvatarIfUnused(user.getAvatar());
     }
 
     /** 启用 / 禁用用户；内置管理员禁止禁用 */
@@ -118,18 +130,24 @@ public class UserService {
     /** 修改当前登录用户的个人资料（仅昵称/手机号/邮箱/头像） */
     @Transactional(rollbackFor = Exception.class)
     public void updateProfile(Long userId, ProfileUpdateRequest req) {
-        requireUser(userId);
+        SysUser existing = requireUser(userId);
         String phone = trimToNull(req.getPhone());
         if (phone != null) {
             checkPhoneUnique(phone, userId);
         }
+        String newAvatar = trimToNull(req.getAvatar());
         // 显式 set，支持清空可空字段
         userMapper.update(null, new LambdaUpdateWrapper<SysUser>()
                 .eq(SysUser::getId, userId)
                 .set(SysUser::getNickname, trimToNull(req.getNickname()))
                 .set(SysUser::getPhone, phone)
                 .set(SysUser::getEmail, trimToNull(req.getEmail()))
-                .set(SysUser::getAvatar, trimToNull(req.getAvatar())));
+                .set(SysUser::getAvatar, newAvatar));
+        // 头像变更后清理旧文件（仅本系统上传的头像，且确认无其他用户引用）
+        String oldAvatar = existing.getAvatar();
+        if (oldAvatar != null && !oldAvatar.equals(newAvatar)) {
+            fileService.cleanupAvatarIfUnused(oldAvatar);
+        }
     }
 
     /** 重置密码（BCrypt 加密） */

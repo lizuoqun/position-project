@@ -43,6 +43,12 @@ public class Geofence {
     /** 状态：1启用 0停用 */
     private Integer status;
 
+    /** 围栏颜色，默认 Element Plus 主题色 */
+    private String color;
+
+    /** 备注 */
+    private String remark;
+
     private LocalDateTime createdAt;
 
     private LocalDateTime updatedAt;

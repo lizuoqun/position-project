@@ -11,9 +11,14 @@ import type { Map as LeafletMap, Marker } from 'leaflet'
 import { ElMessage } from 'element-plus'
 import { useMonitorStore } from '@/stores/monitor'
 import { createMap } from '@/utils/leafletTdt'
-import type { DeviceMapPoint } from '@/types'
+import type { DeviceMapPoint, FencePoint, Geofence } from '@/types'
 
 const STATUS_VALUES = [1, 0, 2, 3]
+const ALERT_TYPE_LABELS: Record<number, string> = {
+  1: '进入告警',
+  2: '离开告警',
+  3: '进出都告警'
+}
 
 const store = useMonitorStore()
 
@@ -22,6 +27,7 @@ let map: LeafletMap | null = null
 const markers = new Map<number, Marker>()
 const markerStatus = new Map<number, number>()
 const clusterGroups: Partial<Record<number, MarkerClusterGroup>> = {}
+let fenceLayer: L.LayerGroup | null = null
 let fitted = false
 
 const esc = (value: unknown) =>
@@ -65,6 +71,89 @@ const popupHtml = (point: DeviceMapPoint) => {
       ${row('最后上报', esc(point.lastReportTime || '-'))}
     </table>
   </div>`
+}
+
+const fencePopupHtml = (fence: Geofence) => {
+  const row = (label: string, value: string) =>
+    `<tr><td style="padding:3px 8px 3px 0;color:#94a3b8;white-space:nowrap">${label}</td><td style="color:#334155;word-break:break-all">${value}</td></tr>`
+  const enabled = fence.status === 1
+  const shape = fence.fenceType === 1 ? '圆形' : '多边形'
+  let area = '-'
+  if (fence.fenceType === 1 && fence.radius != null) {
+    area = `半径 ${fence.radius} 米`
+  } else if (fence.fenceType === 2 && fence.points) {
+    try {
+      const points = JSON.parse(fence.points) as FencePoint[]
+      area = `${points.length} 个顶点`
+    } catch {
+      area = '顶点数据异常'
+    }
+  }
+  return `<div style="min-width:220px;font-family:inherit">
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;padding-bottom:8px;border-bottom:1px solid #eef2f7">
+      <strong style="font-size:14px;color:#1e293b">${esc(fence.fenceName)}</strong>
+      <span style="margin-left:auto;font-size:12px;color:${enabled ? '#67c23a' : '#909399'}">${enabled ? '启用' : '停用'}</span>
+    </div>
+    <table style="width:100%;font-size:12px;border-collapse:collapse">
+      ${row('围栏类型', shape)}
+      ${row('范围', area)}
+      ${row('告警方式', ALERT_TYPE_LABELS[fence.alertType] ?? '-')}
+      ${row('所属用户', esc(fence.userName || '-'))}
+      ${fence.remark ? row('备注', esc(fence.remark)) : ''}
+    </table>
+  </div>`
+}
+
+const renderFences = () => {
+  if (!map || !fenceLayer) return
+  fenceLayer.clearLayers()
+  for (const fence of store.fences) {
+    const enabled = fence.status === 1
+    // 使用围栏自身颜色，停用时统一显示为灰色
+    const baseColor = fence.color || '#409EFF'
+    const style: L.PathOptions = {
+      color: enabled ? baseColor : '#94a3b8',
+      weight: 2,
+      fillColor: enabled ? baseColor : '#cbd5e1',
+      fillOpacity: 0.15
+    }
+    let layer: L.Layer | null = null
+    if (
+      fence.fenceType === 1 &&
+      fence.centerLng != null &&
+      fence.centerLat != null &&
+      fence.radius != null
+    ) {
+      layer = L.circle([Number(fence.centerLat), Number(fence.centerLng)], {
+        ...style,
+        radius: fence.radius
+      })
+    } else if (fence.fenceType === 2 && fence.points) {
+      try {
+        const points = JSON.parse(fence.points) as FencePoint[]
+        const latlngs = points
+          .filter(p => p.lng != null && p.lat != null)
+          .map(p => [Number(p.lat), Number(p.lng)] as L.LatLngTuple)
+        if (latlngs.length >= 3) layer = L.polygon(latlngs, style)
+      } catch {
+        // 顶点数据异常则跳过该围栏
+      }
+    }
+    if (layer && 'bindPopup' in layer) {
+      ;(layer as L.Path).bindPopup(fencePopupHtml(fence))
+      fenceLayer.addLayer(layer)
+    }
+  }
+  syncFenceLayer()
+}
+
+const syncFenceLayer = () => {
+  if (!map || !fenceLayer) return
+  if (store.fenceVisible && !map.hasLayer(fenceLayer)) {
+    map.addLayer(fenceLayer)
+  } else if (!store.fenceVisible && map.hasLayer(fenceLayer)) {
+    map.removeLayer(fenceLayer)
+  }
 }
 
 const renderMarkers = () => {
@@ -147,6 +236,14 @@ watch(
   }
 )
 watch(
+  () => store.fences,
+  () => renderFences()
+)
+watch(
+  () => store.fenceVisible,
+  () => syncFenceLayer()
+)
+watch(
   () => ({ ...store.statusVisible }),
   visible => {
     if (!map) return
@@ -175,6 +272,8 @@ onMounted(() => {
     clusterGroups[status] = group
     if (store.statusVisible[status]) map.addLayer(group)
   }
+  fenceLayer = L.layerGroup().addTo(map)
+  renderFences()
   requestAnimationFrame(() => map?.invalidateSize())
 })
 
@@ -182,6 +281,8 @@ onUnmounted(() => {
   markers.forEach(marker => marker.remove())
   markers.clear()
   markerStatus.clear()
+  fenceLayer?.clearLayers()
+  fenceLayer = null
   map?.remove()
   map = null
 })

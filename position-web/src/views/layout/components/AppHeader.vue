@@ -79,6 +79,7 @@ import SvgIcon from '@/components/SvgIcon.vue'
 import ProfileDialog from './ProfileDialog.vue'
 import { useUserStore } from '@/stores/user'
 import { getMenuTrail } from '@/router/menus'
+import { authApi } from '@/api'
 
 defineProps<{ collapsed: boolean }>()
 const emit = defineEmits<{ toggle: [] }>()
@@ -110,10 +111,16 @@ const handleCommand = (command: string) => {
     cancelButtonText: '取消',
     type: 'warning'
   })
-    .then(() => {
-      // 后续接入后端后可先调用 authApi.logout() 清理服务端会话
-      userStore.logout()
-      router.replace('/login')
+    .then(async () => {
+      try {
+        // 通知后端使当前令牌失效（幂等，失败不阻断本地退出）
+        await authApi.logout()
+      } catch {
+        // 网络异常时仍清理本地登录态
+      } finally {
+        userStore.logout()
+        router.replace('/login')
+      }
     })
     .catch(() => {
       // 取消退出

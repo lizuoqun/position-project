@@ -11,6 +11,7 @@ import com.example.position.entity.AlertRule;
 import com.example.position.entity.SysUser;
 import com.example.position.mapper.AlertRuleMapper;
 import com.example.position.mapper.SysUserMapper;
+import com.example.position.security.DataScope;
 import com.example.position.vo.AlertRuleVO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -34,17 +35,18 @@ public class AlertRuleService {
     private final AlertRuleMapper ruleMapper;
     private final SysUserMapper userMapper;
 
-    /** 分页查询告警规则 */
-    public PageResult<AlertRuleVO> pageRules(AlertRuleQuery query) {
+    /** 分页查询告警规则（普通用户仅本人规则，忽略前端传入的 userId） */
+    public PageResult<AlertRuleVO> pageRules(AlertRuleQuery query, DataScope scope) {
         long pageNum = Math.max(query.getPageNum(), 1);
         long pageSize = normalizePageSize(query.getPageSize());
 
         String keyword = trimToNull(query.getKeyword());
+        Long userIdFilter = scope != null && !scope.admin() ? scope.userId() : query.getUserId();
         LambdaQueryWrapper<AlertRule> wrapper = new LambdaQueryWrapper<>();
         wrapper.like(StringUtils.hasText(keyword), AlertRule::getRuleName, keyword)
                 .eq(query.getAlertType() != null, AlertRule::getAlertType, query.getAlertType())
                 .eq(query.getStatus() != null, AlertRule::getStatus, query.getStatus())
-                .eq(query.getUserId() != null, AlertRule::getUserId, query.getUserId())
+                .eq(userIdFilter != null, AlertRule::getUserId, userIdFilter)
                 .orderByDesc(AlertRule::getId);
 
         Page<AlertRule> page = ruleMapper.selectPage(new Page<>(pageNum, pageSize), wrapper);
@@ -60,14 +62,14 @@ public class AlertRuleService {
     }
 
     /** 告警规则详情 */
-    public AlertRuleVO getRule(Long id) {
-        AlertRule rule = requireRule(id);
+    public AlertRuleVO getRule(Long id, DataScope scope) {
+        AlertRule rule = requireAccessibleRule(id, scope);
         Set<Long> userIds = rule.getUserId() == null ? Set.of() : Set.of(rule.getUserId());
         return toVO(rule, loadUserNames(userIds));
     }
 
-    /** 新增或修改告警规则 */
-    public void saveRule(AlertRuleSaveRequest req) {
+    /** 新增或修改告警规则（普通用户强制归属本人，仅能维护本人规则） */
+    public void saveRule(AlertRuleSaveRequest req, DataScope scope) {
         String ruleName = req.getRuleName().trim();
         Integer alertType = req.getAlertType();
         if (alertType == null || alertType < 1 || alertType > 5) {
@@ -77,7 +79,8 @@ public class AlertRuleService {
         if (deviceScope == null || (deviceScope != 1 && deviceScope != 2)) {
             throw new BusinessException("设备范围只能为 1(全部设备) 或 2(指定设备)");
         }
-        requireUser(req.getUserId());
+        Long ownerId = scope != null && !scope.admin() ? scope.userId() : req.getUserId();
+        requireUser(ownerId);
 
         String deviceIds = trimToNull(req.getDeviceIds());
         if (deviceScope == 2 && !StringUtils.hasText(deviceIds)) {
@@ -97,7 +100,7 @@ public class AlertRuleService {
 
         if (req.getId() == null) {
             AlertRule entity = new AlertRule();
-            entity.setUserId(req.getUserId());
+            entity.setUserId(ownerId);
             entity.setRuleName(ruleName);
             entity.setAlertType(alertType);
             entity.setThreshold(threshold);
@@ -109,10 +112,10 @@ public class AlertRuleService {
             return;
         }
 
-        requireRule(req.getId());
+        requireOwnedRule(req.getId(), scope);
         ruleMapper.update(null, new LambdaUpdateWrapper<AlertRule>()
                 .eq(AlertRule::getId, req.getId())
-                .set(AlertRule::getUserId, req.getUserId())
+                .set(AlertRule::getUserId, ownerId)
                 .set(AlertRule::getRuleName, ruleName)
                 .set(AlertRule::getAlertType, alertType)
                 .set(AlertRule::getThreshold, threshold)
@@ -123,17 +126,17 @@ public class AlertRuleService {
     }
 
     /** 删除告警规则（同时解除告警记录对该规则的引用） */
-    public void deleteRule(Long id) {
-        requireRule(id);
+    public void deleteRule(Long id, DataScope scope) {
+        requireOwnedRule(id, scope);
         ruleMapper.deleteById(id);
     }
 
     /** 启用/停用告警规则 */
-    public void changeStatus(Long id, Integer status) {
+    public void changeStatus(Long id, Integer status, DataScope scope) {
         if (status == null || (status != 0 && status != 1)) {
             throw new BusinessException("状态值只能为 1(启用) 或 0(停用)");
         }
-        requireRule(id);
+        requireOwnedRule(id, scope);
         ruleMapper.update(null, new LambdaUpdateWrapper<AlertRule>()
                 .eq(AlertRule::getId, id)
                 .set(AlertRule::getStatus, status));
@@ -149,6 +152,20 @@ public class AlertRuleService {
             throw new BusinessException(404, "告警规则不存在");
         }
         return rule;
+    }
+
+    /** 可访问规则：管理员任意，普通用户仅本人规则 */
+    private AlertRule requireAccessibleRule(Long id, DataScope scope) {
+        AlertRule rule = requireRule(id);
+        if (scope != null && !scope.admin() && !scope.userId().equals(rule.getUserId())) {
+            throw new BusinessException(403, "无权访问该告警规则");
+        }
+        return rule;
+    }
+
+    /** 可操作规则：管理员任意，普通用户仅本人规则 */
+    private AlertRule requireOwnedRule(Long id, DataScope scope) {
+        return requireAccessibleRule(id, scope);
     }
 
     private void requireUser(Long id) {

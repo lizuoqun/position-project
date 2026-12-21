@@ -36,16 +36,40 @@ import type {
   AlertRuleSaveData,
   AlertRecord,
   AlertRecordQuery,
-  AlertHandleData
+  AlertHandleData,
+  RegisterForm,
+  CaptchaResponse,
+  LoginForm,
+  LoginResponse,
+  DeviceReport,
+  DeviceReportQuery,
+  DeviceReportSubmitData,
+  DeviceTrackPoint,
+  TrackQuery,
+  UploadedFile
 } from '@/types'
 
 export type * from '@/types'
 
 /** 认证 */
 export const authApi = {
-  login: (data: { username: string; password: string }) => request.post('/auth/login', data),
+  /** 获取登录图形验证码 */
+  captcha: () => request.get('/auth/captcha') as unknown as Promise<CaptchaResponse>,
+  /** 账号密码 + 图形验证码登录 */
+  login: (data: LoginForm) =>
+    request.post('/auth/login', data) as unknown as Promise<LoginResponse>,
+  register: (data: RegisterForm) => request.post('/auth/register', data),
   logout: () => request.post('/auth/logout'),
   sessionCheck: () => request.get('/auth/session-check')
+}
+
+/** 设备位置模拟上报 */
+export const deviceReportApi = {
+  /** 提交一次位置上报（入库并刷新设备最新位置） */
+  submit: (data: DeviceReportSubmitData) => request.post('/device-report', data),
+  /** 分页查询上报记录 */
+  page: (params: DeviceReportQuery) =>
+    request.get('/device-report', { params }) as unknown as Promise<PageResult<DeviceReport>>
 }
 
 /** 设备管理 */
@@ -55,6 +79,9 @@ export const deviceApi = {
     request.get('/device', { params }) as unknown as Promise<PageResult<Device>>,
   /** 实时监控：全量设备地图点位 */
   mapPoints: () => request.get('/device/map-points') as unknown as Promise<DeviceMapPoint[]>,
+  /** 导出设备列表 Excel（按查询条件全量导出） */
+  exportExcel: (params: DeviceQuery) =>
+    request.get('/device/export', { params, responseType: 'blob' }) as unknown as Promise<Blob>,
   /** 设备详情 */
   detail: (id: number) => request.get(`/device/${id}`) as unknown as Promise<Device>,
   /** 新增设备 */
@@ -73,8 +100,9 @@ export const deviceApi = {
   /** 分配被授权查看的用户（全量覆盖） */
   assignUsers: (id: number, userIds: number[]) => request.put(`/device/${id}/users`, { userIds }),
   latest: (id: number) => request.get(`/device/${id}/latest`),
-  track: (id: number, start: string, end: string) =>
-    request.get(`/device/${id}/track`, { params: { start, end } })
+  /** 查询设备历史轨迹（TDengine，按时间升序） */
+  track: (id: number, params: TrackQuery) =>
+    request.get(`/device/${id}/track`, { params }) as unknown as Promise<DeviceTrackPoint[]>
 }
 
 export const deviceGroupApi = {
@@ -194,8 +222,13 @@ export const permissionApi = {
 
 /** 文件存储 */
 export const fileApi = {
-  upload: (formData: FormData) =>
-    request.post('/file/upload', formData, { headers: { 'Content-Type': 'multipart/form-data' } })
+  /** 上传文件到 MinIO（默认头像），返回文件信息与访问地址 */
+  upload: (file: File, bizType = 'avatar') => {
+    const formData = new FormData()
+    formData.append('file', file)
+    formData.append('bizType', bizType)
+    return request.post('/file/upload', formData) as unknown as Promise<UploadedFile>
+  }
 }
 
 /** 登录日志 */
@@ -212,6 +245,8 @@ export const operLogApi = {
 
 /** 围栏管理 */
 export const geofenceApi = {
+  /** 当前登录用户的全部围栏（实时监控地图展示） */
+  myList: () => request.get('/geofence/my') as unknown as Promise<Geofence[]>,
   page: (params: GeofenceQuery) =>
     request.get('/geofence', { params }) as unknown as Promise<PageResult<Geofence>>,
   detail: (id: number) => request.get(`/geofence/${id}`) as unknown as Promise<Geofence>,

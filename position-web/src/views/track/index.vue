@@ -1,11 +1,269 @@
 <template>
-  <PagePlaceholder
-    title="轨迹回放"
-    icon="Route"
-    description="选择设备与时间段即可回放历史行驶轨迹。接入设备数据与 TDengine 轨迹接口后开放。"
-  />
+  <div class="relative h-full min-h-0 w-full flex-1 overflow-hidden bg-[#eef3f8]">
+    <div ref="mapEl" class="absolute inset-0"></div>
+
+    <!-- 左侧查询面板 -->
+    <aside
+      class="absolute bottom-4 left-4 top-4 z-[1000] flex w-[380px] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-xl border border-white/80 bg-white/95 shadow-[0_8px_30px_rgba(15,46,80,0.16)] backdrop-blur"
+    >
+      <TrackQueryForm
+        :class="showPointList ? 'shrink' : 'flex-1'"
+        :loading="loading"
+        :queried="queried"
+        :points="points"
+        @query="queryTrack"
+        @reset="resetTrack"
+      />
+      <TrackPointList
+        v-if="showPointList"
+        ref="pointListRef"
+        :points="points"
+        :active-index="activeIndex"
+        @select="handlePointSelect"
+      />
+    </aside>
+
+    <!-- 右上角图例与工具 -->
+    <div class="pointer-events-none absolute right-4 top-4 z-[1000] flex flex-col items-end gap-2">
+      <div
+        class="pointer-events-auto flex items-center gap-2 rounded-xl border border-white/80 bg-white/95 px-3 py-2 shadow-[0_4px_20px_rgba(15,46,80,0.12)] backdrop-blur"
+      >
+        <span class="flex items-center gap-1.5 text-xs text-[#64748b]">
+          <span class="inline-block h-2.5 w-2.5 rounded-full bg-[#67c23a]"></span>
+          起点
+        </span>
+        <span class="h-3 w-px bg-[#e2e8f0]"></span>
+        <span class="flex items-center gap-1.5 text-xs text-[#64748b]">
+          <span class="inline-block h-2.5 w-2.5 rounded-full bg-[#f56c6c]"></span>
+          终点
+        </span>
+        <span class="h-3 w-px bg-[#e2e8f0]"></span>
+        <span class="flex items-center gap-1.5 text-xs text-[#64748b]">
+          <span class="inline-block h-0.5 w-4 rounded bg-[#409EFF]"></span>
+          轨迹
+        </span>
+        <el-tooltip content="缩放至完整轨迹" placement="bottom">
+          <el-button
+            class="ml-1!"
+            size="small"
+            :icon="Aim"
+            :disabled="!points.length"
+            @click="fitTrack"
+          />
+        </el-tooltip>
+      </div>
+    </div>
+  </div>
 </template>
 
 <script setup lang="ts">
-import PagePlaceholder from '@/components/PagePlaceholder.vue'
+import { ElMessage } from 'element-plus'
+import { Aim } from '@element-plus/icons-vue'
+import L from 'leaflet'
+import type { LayerGroup, Map as LeafletMap } from 'leaflet'
+import { createMap } from '@/utils/leafletTdt'
+import { deviceApi } from '@/api'
+import type { DeviceTrackPoint } from '@/types'
+import TrackPointList from './components/TrackPointList.vue'
+import TrackQueryForm from './components/TrackQueryForm.vue'
+
+// ---------- 地图 ----------
+const mapEl = ref<HTMLElement | null>(null)
+let map: LeafletMap | null = null
+let trackLayer: LayerGroup | null = null
+let activeMarker: L.Marker | null = null
+
+const startIcon = L.divIcon({
+  className: '',
+  html: '<div style="width:26px;height:26px;border-radius:50%;background:#67c23a;border:2px solid #fff;box-shadow:0 2px 6px rgba(15,23,42,.3);color:#fff;font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:center">起</div>',
+  iconSize: [26, 26],
+  iconAnchor: [13, 13],
+  popupAnchor: [0, -14]
+})
+
+const endIcon = L.divIcon({
+  className: '',
+  html: '<div style="width:26px;height:26px;border-radius:50%;background:#f56c6c;border:2px solid #fff;box-shadow:0 2px 6px rgba(15,23,42,.3);color:#fff;font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:center">终</div>',
+  iconSize: [26, 26],
+  iconAnchor: [13, 13],
+  popupAnchor: [0, -14]
+})
+
+// 点击列表项后高亮的轨迹点
+const activeIcon = L.divIcon({
+  className: '',
+  html: '<div style="width:14px;height:14px;border-radius:50%;background:#409EFF;border:3px solid #fff;box-shadow:0 0 0 3px rgba(64,158,255,.35),0 2px 6px rgba(15,23,42,.3)"></div>',
+  iconSize: [14, 14],
+  iconAnchor: [7, 7],
+  popupAnchor: [0, -10]
+})
+
+const esc = (value: unknown) =>
+  String(value ?? '').replace(
+    /[&<>"']/g,
+    char =>
+      ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char] as string
+  )
+
+const pointPopupHtml = (label: string, point: DeviceTrackPoint) => {
+  const row = (name: string, value: string) =>
+    `<tr><td style="padding:3px 8px 3px 0;color:#94a3b8;white-space:nowrap">${name}</td><td style="color:#334155;word-break:break-all">${value}</td></tr>`
+  const speed = point.speed != null ? `${Number(point.speed).toFixed(1)} km/h` : '-'
+  const direction = point.direction != null ? `${point.direction}°` : '-'
+  const altitude = point.altitude != null ? `${Number(point.altitude).toFixed(1)} m` : '-'
+  const battery = point.battery != null ? `${point.battery}%` : '-'
+  return `<div style="min-width:190px;font-family:inherit">
+    <div style="font-weight:600;font-size:13px;color:#1e293b;margin-bottom:6px;padding-bottom:6px;border-bottom:1px solid #eef2f7">${label}</div>
+    <table style="width:100%;font-size:12px;border-collapse:collapse">
+      ${row('时间', esc(point.ts))}
+      ${row('经纬度', `${Number(point.lng).toFixed(6)}, ${Number(point.lat).toFixed(6)}`)}
+      ${row('速度', speed)}
+      ${row('方向', direction)}
+      ${row('海拔', altitude)}
+      ${row('电量', battery)}
+    </table>
+  </div>`
+}
+
+// ---------- 查询状态 ----------
+const loading = ref(false)
+const queried = ref(false)
+const points = ref<DeviceTrackPoint[]>([])
+const activeIndex = ref<number | null>(null)
+const pointListRef = ref<InstanceType<typeof TrackPointList> | null>(null)
+const showPointList = computed(() => queried.value && points.value.length > 0)
+
+const removeActiveMarker = () => {
+  activeMarker?.remove()
+  activeMarker = null
+}
+
+const pointLabel = (originIndex: number) => {
+  if (originIndex === 0) return '起点'
+  if (originIndex === points.value.length - 1) return '终点'
+  return `轨迹点 #${originIndex + 1}`
+}
+
+// 列表项点击：高亮并在地图上弹出详情
+const handlePointSelect = (originIndex: number) => {
+  activeIndex.value = originIndex
+  const target = map
+  const point = points.value[originIndex]
+  if (!target || !trackLayer || !point) return
+  removeActiveMarker()
+  const latlng: L.LatLngTuple = [Number(point.lat), Number(point.lng)]
+  target.setView(latlng, Math.max(target.getZoom(), 16), { animate: true })
+  activeMarker = L.marker(latlng, { icon: activeIcon, zIndexOffset: 800 })
+    .bindPopup(pointPopupHtml(pointLabel(originIndex), point))
+    .addTo(trackLayer)
+  activeMarker.openPopup()
+}
+
+// 地图上点击起终点标记时，同步高亮并滚动列表到对应行
+const selectPointFromMap = (originIndex: number) => {
+  activeIndex.value = originIndex
+  pointListRef.value?.scrollToPoint(originIndex)
+}
+
+// ---------- 地图绘制 ----------
+const clearTrack = () => {
+  removeActiveMarker()
+  trackLayer?.clearLayers()
+}
+
+const fitTrack = () => {
+  if (!map || !points.value.length) return
+  const latlngs = points.value.map(p => [Number(p.lat), Number(p.lng)] as L.LatLngTuple)
+  if (latlngs.length === 1) {
+    map.setView(latlngs[0], 16)
+    return
+  }
+  const bounds = L.latLngBounds(latlngs)
+  const narrow = window.innerWidth < 900
+  map.fitBounds(bounds, {
+    paddingTopLeft: narrow ? [40, 40] : [410, 60],
+    paddingBottomRight: [50, 50],
+    maxZoom: 16
+  })
+}
+
+const renderTrack = () => {
+  clearTrack()
+  if (!map || !trackLayer) return
+  const list = points.value
+  if (!list.length) return
+  const latlngs = list.map(p => [Number(p.lat), Number(p.lng)] as L.LatLngTuple)
+
+  if (latlngs.length >= 2) {
+    // 白色描边 + 蓝色主线，提升在卫星/矢量底图上的辨识度
+    L.polyline(latlngs, { color: '#ffffff', weight: 8, opacity: 0.9 }).addTo(trackLayer)
+    const line = L.polyline(latlngs, { color: '#409EFF', weight: 4, opacity: 0.95 }).addTo(
+      trackLayer
+    )
+    line.bindTooltip(`轨迹 · ${list.length} 个点`, { sticky: true })
+  }
+
+  const first = list[0]
+  const last = list[list.length - 1]
+  L.marker(latlngs[0], { icon: startIcon, title: '起点', zIndexOffset: 500 })
+    .bindPopup(pointPopupHtml('起点', first))
+    .on('click', () => selectPointFromMap(0))
+    .addTo(trackLayer)
+  if (list.length > 1) {
+    L.marker(latlngs[latlngs.length - 1], { icon: endIcon, title: '终点', zIndexOffset: 500 })
+      .bindPopup(pointPopupHtml('终点', last))
+      .on('click', () => selectPointFromMap(list.length - 1))
+      .addTo(trackLayer)
+  }
+
+  fitTrack()
+}
+
+// ---------- 查询与重置 ----------
+const queryTrack = async (params: { deviceId: number; startTime: string; endTime: string }) => {
+  loading.value = true
+  try {
+    const data = await deviceApi.track(params.deviceId, {
+      startTime: params.startTime,
+      endTime: params.endTime
+    })
+    points.value = data || []
+    queried.value = true
+    activeIndex.value = null
+    renderTrack()
+    await nextTick()
+    if (points.value.length) {
+      ElMessage.success(`已加载 ${points.value.length} 个轨迹点`)
+    } else {
+      ElMessage.info('该时间段内暂无轨迹数据')
+    }
+  } catch {
+    // 拦截器已提示
+  } finally {
+    loading.value = false
+  }
+}
+
+const resetTrack = () => {
+  points.value = []
+  queried.value = false
+  activeIndex.value = null
+  clearTrack()
+}
+
+onMounted(() => {
+  if (mapEl.value) {
+    map = createMap(mapEl.value, { zoomControl: false })
+    L.control.zoom({ position: 'bottomright' }).addTo(map)
+    trackLayer = L.layerGroup().addTo(map)
+    requestAnimationFrame(() => map?.invalidateSize())
+  }
+})
+
+onUnmounted(() => {
+  clearTrack()
+  trackLayer = null
+  map?.remove()
+  map = null
+})
 </script>

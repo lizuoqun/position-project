@@ -23,6 +23,9 @@ public class UserVO {
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 
+    /** 是否超级管理员 */
+    private Boolean admin;
+
     /** 由实体转换，敏感字段 passwordHash / sessionVersion 不对外暴露 */
     public static UserVO from(SysUser user) {
         UserVO vo = new UserVO();

@@ -56,8 +56,8 @@
         <el-form-item label="邮箱" prop="email">
           <el-input v-model="form.email" placeholder="选填" maxlength="128" />
         </el-form-item>
-        <el-form-item label="头像URL" prop="avatar">
-          <el-input v-model="form.avatar" placeholder="选填，头像图片地址" maxlength="255" />
+        <el-form-item label="头像" prop="avatar">
+          <AvatarUpload v-model="form.avatar" />
         </el-form-item>
       </el-form>
     </div>
@@ -77,6 +77,7 @@ import { Edit } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 import type { FormInstance, FormRules } from 'element-plus'
 import dayjs from '@/utils/dayjs'
+import AvatarUpload from '@/components/AvatarUpload.vue'
 import { userApi, type SysUser } from '@/api'
 import { useUserStore } from '@/stores/user'
 

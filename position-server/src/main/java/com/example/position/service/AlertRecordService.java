@@ -14,6 +14,7 @@ import com.example.position.mapper.AlertRecordMapper;
 import com.example.position.mapper.AlertRuleMapper;
 import com.example.position.mapper.DeviceMapper;
 import com.example.position.mapper.SysUserMapper;
+import com.example.position.security.DataScope;
 import com.example.position.vo.AlertRecordVO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -41,19 +42,20 @@ public class AlertRecordService {
     private final SysUserMapper userMapper;
     private final AlertRuleMapper ruleMapper;
 
-    /** 分页查询告警记录 */
-    public PageResult<AlertRecordVO> pageRecords(AlertRecordQuery query) {
+    /** 分页查询告警记录（普通用户仅本人告警，忽略前端传入的 userId） */
+    public PageResult<AlertRecordVO> pageRecords(AlertRecordQuery query, DataScope scope) {
         long pageNum = Math.max(query.getPageNum(), 1);
         long pageSize = normalizePageSize(query.getPageSize());
 
         String keyword = trimToNull(query.getKeyword());
+        Long userIdFilter = scope != null && !scope.admin() ? scope.userId() : query.getUserId();
         LambdaQueryWrapper<AlertRecord> wrapper = new LambdaQueryWrapper<>();
         wrapper.and(StringUtils.hasText(keyword), w -> w.like(AlertRecord::getDeviceNo, keyword)
                         .or().like(AlertRecord::getAlertContent, keyword))
                 .eq(query.getAlertType() != null, AlertRecord::getAlertType, query.getAlertType())
                 .eq(query.getHandleStatus() != null, AlertRecord::getHandleStatus, query.getHandleStatus())
                 .eq(query.getDeviceId() != null, AlertRecord::getDeviceId, query.getDeviceId())
-                .eq(query.getUserId() != null, AlertRecord::getUserId, query.getUserId())
+                .eq(userIdFilter != null, AlertRecord::getUserId, userIdFilter)
                 .ge(StringUtils.hasText(trimToNull(query.getStartTime())),
                         AlertRecord::getAlertTime, parseTime(query.getStartTime(), false))
                 .le(StringUtils.hasText(trimToNull(query.getEndTime())),
@@ -85,11 +87,8 @@ public class AlertRecordService {
     }
 
     /** 告警记录详情 */
-    public AlertRecordVO getRecord(Long id) {
-        AlertRecord record = recordMapper.selectById(id);
-        if (record == null) {
-            throw new BusinessException(404, "告警记录不存在");
-        }
+    public AlertRecordVO getRecord(Long id, DataScope scope) {
+        AlertRecord record = requireAccessibleRecord(id, scope);
         Set<Long> deviceIds = record.getDeviceId() == null ? Set.of() : Set.of(record.getDeviceId());
         Set<Long> userIds = new HashSet<>();
         if (record.getUserId() != null) userIds.add(record.getUserId());
@@ -98,9 +97,9 @@ public class AlertRecordService {
         return toVO(record, loadDeviceNames(deviceIds), loadUserNames(userIds), loadRuleNames(ruleIds));
     }
 
-    /** 批量处理/忽略告警（记录处理人ID与处理时间） */
+    /** 批量处理/忽略告警（记录处理人ID与处理时间；普通用户仅能处理本人告警） */
     @Transactional(rollbackFor = Exception.class)
-    public int handleRecords(AlertHandleRequest req, Long currentUserId) {
+    public int handleRecords(AlertHandleRequest req, Long currentUserId, DataScope scope) {
         Integer handleStatus = req.getHandleStatus();
         if (handleStatus == null || (handleStatus != 1 && handleStatus != 2)) {
             throw new BusinessException("处理状态只能为 1(已处理) 或 2(已忽略)");
@@ -110,29 +109,47 @@ public class AlertRecordService {
         if (ids.isEmpty()) {
             throw new BusinessException("请选择要处理的告警记录");
         }
+        // 普通用户仅能处理本人的告警记录，越权直接拒绝
+        for (Long id : ids) {
+            requireAccessibleRecord(id, scope);
+        }
         LocalDateTime now = LocalDateTime.now();
         int updated = 0;
         for (Long id : ids) {
-            updated += recordMapper.update(null, new LambdaUpdateWrapper<AlertRecord>()
+            LambdaUpdateWrapper<AlertRecord> update = new LambdaUpdateWrapper<AlertRecord>()
                     .eq(AlertRecord::getId, id)
                     .set(AlertRecord::getHandleStatus, handleStatus)
                     .set(AlertRecord::getHandleUser, currentUserId)
-                    .set(AlertRecord::getHandleTime, now));
+                    .set(AlertRecord::getHandleTime, now);
+            if (scope != null && !scope.admin()) {
+                update.eq(AlertRecord::getUserId, scope.userId());
+            }
+            updated += recordMapper.update(null, update);
         }
         return updated;
     }
 
-    /** 删除告警记录 */
-    public void deleteRecord(Long id) {
-        if (recordMapper.selectById(id) == null) {
-            throw new BusinessException(404, "告警记录不存在");
-        }
+    /** 删除告警记录（普通用户仅能删除本人记录） */
+    public void deleteRecord(Long id, DataScope scope) {
+        requireAccessibleRecord(id, scope);
         recordMapper.deleteById(id);
     }
 
     // ------------------------------------------------------------------
     // 内部方法
     // ------------------------------------------------------------------
+
+    /** 可访问告警记录：管理员任意，普通用户仅本人记录 */
+    private AlertRecord requireAccessibleRecord(Long id, DataScope scope) {
+        AlertRecord record = recordMapper.selectById(id);
+        if (record == null) {
+            throw new BusinessException(404, "告警记录不存在");
+        }
+        if (scope != null && !scope.admin() && !scope.userId().equals(record.getUserId())) {
+            throw new BusinessException(403, "无权访问该告警记录");
+        }
+        return record;
+    }
 
     private Map<Long, String> loadDeviceNames(Set<Long> deviceIds) {
         if (deviceIds.isEmpty()) return Map.of();

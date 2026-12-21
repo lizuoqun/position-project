@@ -26,4 +26,7 @@ public class LoginVO {
     private String nickname;
 
     private String avatar;
+
+    /** 是否超级管理员（管理员可查看全部数据，普通用户仅看本人数据） */
+    private Boolean admin;
 }

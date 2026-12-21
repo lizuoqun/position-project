@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import type { UserInfo } from '@/types'
 
 const TOKEN_KEY = 'token'
@@ -16,6 +16,9 @@ const readCachedUserInfo = (): UserInfo => {
 export const useUserStore = defineStore('user', () => {
   const token = ref<string>(localStorage.getItem(TOKEN_KEY) || '')
   const userInfo = ref<UserInfo>(readCachedUserInfo())
+
+  /** 是否超级管理员（决定管理类菜单/页面是否可见） */
+  const isAdmin = computed(() => userInfo.value.admin === true)
 
   const setToken = (value: string) => {
     token.value = value
@@ -34,5 +37,5 @@ export const useUserStore = defineStore('user', () => {
     localStorage.removeItem(USER_INFO_KEY)
   }
 
-  return { token, userInfo, setToken, setUserInfo, logout }
+  return { token, userInfo, isAdmin, setToken, setUserInfo, logout }
 })

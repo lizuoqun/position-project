@@ -15,14 +15,34 @@ import com.example.position.mapper.DeviceGroupMapper;
 import com.example.position.mapper.DeviceMapper;
 import com.example.position.mapper.SysUserMapper;
 import com.example.position.mapper.UserDeviceMapper;
+import com.example.position.security.DataScope;
 import com.example.position.vo.DeviceMapPointVO;
 import com.example.position.vo.DeviceUserVO;
 import com.example.position.vo.DeviceVO;
 import lombok.RequiredArgsConstructor;
+import org.apache.poi.ss.usermodel.BorderStyle;
+import org.apache.poi.ss.usermodel.Cell;
+import org.apache.poi.ss.usermodel.CellStyle;
+import org.apache.poi.ss.usermodel.FillPatternType;
+import org.apache.poi.ss.usermodel.Font;
+import org.apache.poi.ss.usermodel.HorizontalAlignment;
+import org.apache.poi.ss.usermodel.IndexedColors;
+import org.apache.poi.ss.usermodel.Row;
+import org.apache.poi.ss.usermodel.Sheet;
+import org.apache.poi.ss.usermodel.VerticalAlignment;
+import org.apache.poi.ss.util.CellRangeAddress;
+import org.apache.poi.xssf.usermodel.XSSFCellStyle;
+import org.apache.poi.xssf.usermodel.XSSFColor;
+import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
+import java.io.IOException;
+import java.io.OutputStream;
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -43,25 +63,12 @@ public class DeviceService {
     private final UserDeviceMapper userDeviceMapper;
     private final SysUserMapper userMapper;
 
-    /** 分页查询设备 */
-    public PageResult<DeviceVO> pageDevices(DeviceQuery query) {
+    /** 分页查询设备（普通用户仅查询已绑定到本人的设备） */
+    public PageResult<DeviceVO> pageDevices(DeviceQuery query, DataScope scope) {
         long pageNum = Math.max(query.getPageNum(), 1);
         long pageSize = normalizePageSize(query.getPageSize());
 
-        String keyword = trimToNull(query.getKeyword());
-        LambdaQueryWrapper<Device> wrapper = new LambdaQueryWrapper<>();
-        if (keyword != null) {
-            wrapper.and(w -> w.like(Device::getDeviceNo, keyword)
-                    .or().like(Device::getDeviceName, keyword)
-                    .or().like(Device::getImei, keyword)
-                    .or().like(Device::getSimNo, keyword));
-        }
-        wrapper.eq(query.getStatus() != null, Device::getStatus, query.getStatus())
-                .eq(query.getGroupId() != null, Device::getGroupId, query.getGroupId())
-                .eq(query.getOwnerId() != null, Device::getOwnerId, query.getOwnerId())
-                .orderByDesc(Device::getId);
-
-        Page<Device> page = deviceMapper.selectPage(new Page<>(pageNum, pageSize), wrapper);
+        Page<Device> page = deviceMapper.selectPage(new Page<>(pageNum, pageSize), buildQueryWrapper(query, scope));
         List<Device> records = page.getRecords();
         Map<Long, String> groupNames = loadGroupNames(records.stream()
                 .map(Device::getGroupId).filter(Objects::nonNull).collect(Collectors.toSet()));
@@ -75,10 +82,159 @@ public class DeviceService {
                 page.getSize());
     }
 
-    /** 实时监控：全量设备地图点位（不分页，仅返回展示所需字段） */
-    public List<DeviceMapPointVO> listMapPoints() {
-        List<Device> devices = deviceMapper.selectList(
-                new LambdaQueryWrapper<Device>().orderByAsc(Device::getId));
+    /** 按查询条件查询全部设备（不分页，供导出使用；普通用户仅本人绑定设备） */
+    public List<DeviceVO> listDevices(DeviceQuery query, DataScope scope) {
+        List<Device> devices = deviceMapper.selectList(buildQueryWrapper(query, scope));
+        Map<Long, String> groupNames = loadGroupNames(devices.stream()
+                .map(Device::getGroupId).filter(Objects::nonNull).collect(Collectors.toSet()));
+        Map<Long, String> userNames = loadUserNames(devices.stream()
+                .map(Device::getOwnerId).filter(Objects::nonNull).collect(Collectors.toSet()));
+        return devices.stream().map(d -> toVO(d, groupNames, userNames)).toList();
+    }
+
+    /** 按查询条件导出设备列表为 Excel(.xlsx) */
+    public void exportDevices(DeviceQuery query, DataScope scope, OutputStream outputStream) throws IOException {
+        List<DeviceVO> devices = listDevices(query, scope);
+        String[] headers = {
+                "序号", "设备编号", "设备名称", "设备型号", "固件版本", "IMEI", "SIM卡号",
+                "所属分组", "所属用户", "状态", "经度", "纬度", "最后上报时间", "创建时间"
+        };
+        int[] widths = {8, 16, 20, 14, 14, 20, 18, 16, 16, 10, 14, 14, 22, 22};
+
+        try (XSSFWorkbook workbook = new XSSFWorkbook()) {
+            Sheet sheet = workbook.createSheet("设备列表");
+            CellStyle headerStyle = createHeaderStyle(workbook);
+            CellStyle dataStyle = createDataStyle(workbook);
+            CellStyle centerStyle = createCenterStyle(workbook);
+
+            Row headerRow = sheet.createRow(0);
+            headerRow.setHeightInPoints(24);
+            for (int i = 0; i < headers.length; i++) {
+                Cell cell = headerRow.createCell(i);
+                cell.setCellValue(headers[i]);
+                cell.setCellStyle(headerStyle);
+                sheet.setColumnWidth(i, widths[i] * 256);
+            }
+
+            DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+            for (int i = 0; i < devices.size(); i++) {
+                DeviceVO d = devices.get(i);
+                Row row = sheet.createRow(i + 1);
+                row.setHeightInPoints(20);
+                int col = 0;
+                setCell(row, col++, i + 1, centerStyle);
+                setCell(row, col++, d.getDeviceNo(), dataStyle);
+                setCell(row, col++, d.getDeviceName(), dataStyle);
+                setCell(row, col++, d.getModel(), dataStyle);
+                setCell(row, col++, d.getFirmwareVersion(), dataStyle);
+                setCell(row, col++, d.getImei(), dataStyle);
+                setCell(row, col++, d.getSimNo(), dataStyle);
+                setCell(row, col++, d.getGroupName(), dataStyle);
+                setCell(row, col++, d.getOwnerName(), dataStyle);
+                setCell(row, col++, statusLabel(d.getStatus()), centerStyle);
+                setCell(row, col++, formatDecimal(d.getLastLng()), centerStyle);
+                setCell(row, col++, formatDecimal(d.getLastLat()), centerStyle);
+                setCell(row, col++, formatTime(d.getLastReportTime(), formatter), centerStyle);
+                setCell(row, col, formatTime(d.getCreatedAt(), formatter), centerStyle);
+            }
+
+            sheet.createFreezePane(0, 1);
+            sheet.setAutoFilter(new CellRangeAddress(0, Math.max(devices.size(), 1), 0, headers.length - 1));
+            workbook.write(outputStream);
+            outputStream.flush();
+        }
+    }
+
+    private LambdaQueryWrapper<Device> buildQueryWrapper(DeviceQuery query, DataScope scope) {
+        String keyword = query == null ? null : trimToNull(query.getKeyword());
+        LambdaQueryWrapper<Device> wrapper = new LambdaQueryWrapper<>();
+        if (keyword != null) {
+            wrapper.and(w -> w.like(Device::getDeviceNo, keyword)
+                    .or().like(Device::getDeviceName, keyword)
+                    .or().like(Device::getImei, keyword)
+                    .or().like(Device::getSimNo, keyword));
+        }
+        if (query != null) {
+            wrapper.eq(query.getStatus() != null, Device::getStatus, query.getStatus())
+                    .eq(query.getGroupId() != null, Device::getGroupId, query.getGroupId())
+                    .eq(query.getOwnerId() != null, Device::getOwnerId, query.getOwnerId());
+        }
+        if (scope != null && !scope.admin()) {
+            wrapper.inSql(Device::getId, accessibleDeviceIdsSql(scope.userId()));
+        }
+        return wrapper.orderByDesc(Device::getId);
+    }
+
+    private CellStyle createHeaderStyle(XSSFWorkbook workbook) {
+        XSSFCellStyle style = workbook.createCellStyle();
+        style.setAlignment(HorizontalAlignment.CENTER);
+        style.setVerticalAlignment(VerticalAlignment.CENTER);
+        style.setBorderTop(BorderStyle.THIN);
+        style.setBorderBottom(BorderStyle.THIN);
+        style.setBorderLeft(BorderStyle.THIN);
+        style.setBorderRight(BorderStyle.THIN);
+        style.setFillForegroundColor(new XSSFColor(new byte[]{(byte) 0x40, (byte) 0x9E, (byte) 0xFF}, null));
+        style.setFillPattern(FillPatternType.SOLID_FOREGROUND);
+        Font font = workbook.createFont();
+        font.setBold(true);
+        font.setColor(IndexedColors.WHITE.getIndex());
+        font.setFontHeightInPoints((short) 11);
+        style.setFont(font);
+        return style;
+    }
+
+    private CellStyle createDataStyle(XSSFWorkbook workbook) {
+        CellStyle style = workbook.createCellStyle();
+        style.setVerticalAlignment(VerticalAlignment.CENTER);
+        style.setBorderTop(BorderStyle.THIN);
+        style.setBorderBottom(BorderStyle.THIN);
+        style.setBorderLeft(BorderStyle.THIN);
+        style.setBorderRight(BorderStyle.THIN);
+        return style;
+    }
+
+    private CellStyle createCenterStyle(XSSFWorkbook workbook) {
+        CellStyle style = createDataStyle(workbook);
+        style.setAlignment(HorizontalAlignment.CENTER);
+        return style;
+    }
+
+    private void setCell(Row row, int col, Object value, CellStyle style) {
+        Cell cell = row.createCell(col);
+        if (value instanceof Number number) {
+            cell.setCellValue(number.doubleValue());
+        } else {
+            cell.setCellValue(value == null ? "" : value.toString());
+        }
+        cell.setCellStyle(style);
+    }
+
+    private String statusLabel(Integer status) {
+        if (status == null) return "-";
+        return switch (status) {
+            case 0 -> "离线";
+            case 1 -> "在线";
+            case 2 -> "故障";
+            case 3 -> "停用";
+            default -> "未知";
+        };
+    }
+
+    private String formatDecimal(BigDecimal value) {
+        return value == null ? "" : value.toPlainString();
+    }
+
+    private String formatTime(LocalDateTime time, DateTimeFormatter formatter) {
+        return time == null ? "" : time.format(formatter);
+    }
+
+    /** 实时监控：全量设备地图点位（普通用户仅返回本人绑定设备） */
+    public List<DeviceMapPointVO> listMapPoints(DataScope scope) {
+        LambdaQueryWrapper<Device> wrapper = new LambdaQueryWrapper<Device>().orderByAsc(Device::getId);
+        if (scope != null && !scope.admin()) {
+            wrapper.inSql(Device::getId, accessibleDeviceIdsSql(scope.userId()));
+        }
+        List<Device> devices = deviceMapper.selectList(wrapper);
         Map<Long, String> groupNames = loadGroupNames(devices.stream()
                 .map(Device::getGroupId).filter(Objects::nonNull).collect(Collectors.toSet()));
         Map<Long, String> userNames = loadUserNames(devices.stream()
@@ -103,16 +259,16 @@ public class DeviceService {
     }
 
     /** 设备详情 */
-    public DeviceVO getDevice(Long id) {
-        Device device = requireDevice(id);
+    public DeviceVO getDevice(Long id, DataScope scope) {
+        Device device = requireAccessibleDevice(id, scope);
         Set<Long> groupIds = device.getGroupId() == null ? Set.of() : Set.of(device.getGroupId());
         Set<Long> ownerIds = device.getOwnerId() == null ? Set.of() : Set.of(device.getOwnerId());
         return toVO(device, loadGroupNames(groupIds), loadUserNames(ownerIds));
     }
 
-    /** 新增或修改设备 */
+    /** 新增或修改设备（普通用户仅能维护自己拥有的设备，所有者强制为本人） */
     @Transactional(rollbackFor = Exception.class)
-    public void saveDevice(DeviceSaveRequest req) {
+    public void saveDevice(DeviceSaveRequest req, DataScope scope) {
         String deviceNo = req.getDeviceNo().trim();
         long excludeId = req.getId() == null ? 0L : req.getId();
         if (deviceMapper.countDeviceNoIncludeDeleted(deviceNo, excludeId) > 0) {
@@ -133,8 +289,9 @@ public class DeviceService {
         if (status != null && (status < 0 || status > 3)) {
             throw new BusinessException("设备状态只能为 0(离线)、1(在线)、2(故障)、3(停用)");
         }
-        if (req.getOwnerId() != null) {
-            requireUser(req.getOwnerId());
+        Long ownerId = scope != null && !scope.admin() ? scope.userId() : req.getOwnerId();
+        if (ownerId != null) {
+            requireUser(ownerId);
         }
         if (req.getGroupId() != null) {
             requireGroup(req.getGroupId());
@@ -151,7 +308,7 @@ public class DeviceService {
             entity.setSimNo(trimToNull(req.getSimNo()));
             entity.setFirmwareVersion(trimToNull(req.getFirmwareVersion()));
             entity.setMqttToken(token != null ? token : generateToken());
-            entity.setOwnerId(req.getOwnerId());
+            entity.setOwnerId(ownerId);
             entity.setGroupId(req.getGroupId());
             entity.setStatus(status == null ? 0 : status);
             deviceMapper.insert(entity);
@@ -159,7 +316,7 @@ public class DeviceService {
             return;
         }
 
-        Device existing = requireDevice(req.getId());
+        Device existing = requireOwnedDevice(req.getId(), scope);
         LambdaUpdateWrapper<Device> update = new LambdaUpdateWrapper<Device>()
                 .eq(Device::getId, req.getId())
                 .set(Device::getDeviceNo, deviceNo)
@@ -168,7 +325,7 @@ public class DeviceService {
                 .set(Device::getModel, trimToNull(req.getModel()))
                 .set(Device::getSimNo, trimToNull(req.getSimNo()))
                 .set(Device::getFirmwareVersion, trimToNull(req.getFirmwareVersion()))
-                .set(Device::getOwnerId, req.getOwnerId())
+                .set(Device::getOwnerId, ownerId == null && !scope.admin() ? existing.getOwnerId() : ownerId)
                 .set(Device::getGroupId, req.getGroupId())
                 .set(Device::getStatus, status == null ? existing.getStatus() : status);
         // 令牌留空表示不修改
@@ -176,32 +333,32 @@ public class DeviceService {
             update.set(Device::getMqttToken, token);
         }
         deviceMapper.update(null, update);
-        syncOwnerBinding(req.getId(), req.getOwnerId());
+        syncOwnerBinding(req.getId(), ownerId == null && !scope.admin() ? existing.getOwnerId() : ownerId);
     }
 
     /** 删除设备（逻辑删除），并清理用户绑定关系 */
     @Transactional(rollbackFor = Exception.class)
-    public void deleteDevice(Long id) {
-        requireDevice(id);
+    public void deleteDevice(Long id, DataScope scope) {
+        requireOwnedDevice(id, scope);
         deviceMapper.deleteById(id);
         userDeviceMapper.delete(new LambdaQueryWrapper<UserDevice>()
                 .eq(UserDevice::getDeviceId, id));
     }
 
     /** 修改设备状态 */
-    public void changeStatus(Long id, Integer status) {
+    public void changeStatus(Long id, Integer status, DataScope scope) {
         if (status == null || status < 0 || status > 3) {
             throw new BusinessException("设备状态只能为 0(离线)、1(在线)、2(故障)、3(停用)");
         }
-        requireDevice(id);
+        requireOwnedDevice(id, scope);
         deviceMapper.update(null, new LambdaUpdateWrapper<Device>()
                 .eq(Device::getId, id)
                 .set(Device::getStatus, status));
     }
 
     /** 重置 MQTT 上报令牌，返回新令牌明文（仅本次返回） */
-    public String resetToken(Long id) {
-        requireDevice(id);
+    public String resetToken(Long id, DataScope scope) {
+        requireOwnedDevice(id, scope);
         String token = generateToken();
         deviceMapper.update(null, new LambdaUpdateWrapper<Device>()
                 .eq(Device::getId, id)
@@ -210,8 +367,8 @@ public class DeviceService {
     }
 
     /** 查询设备绑定用户（含所有者与被授权查看） */
-    public List<DeviceUserVO> listDeviceUsers(Long id) {
-        requireDevice(id);
+    public List<DeviceUserVO> listDeviceUsers(Long id, DataScope scope) {
+        requireAccessibleDevice(id, scope);
         List<UserDevice> bindings = userDeviceMapper.selectList(new LambdaQueryWrapper<UserDevice>()
                 .eq(UserDevice::getDeviceId, id)
                 .orderByAsc(UserDevice::getRelationType)
@@ -241,8 +398,8 @@ public class DeviceService {
 
     /** 全量覆盖设备的“被授权查看”用户（所有者关系保持不变） */
     @Transactional(rollbackFor = Exception.class)
-    public void assignDeviceUsers(Long id, List<Long> userIds) {
-        Device device = requireDevice(id);
+    public void assignDeviceUsers(Long id, List<Long> userIds, DataScope scope) {
+        Device device = requireOwnedDevice(id, scope);
         List<Long> distinctIds = userIds == null ? List.of()
                 : userIds.stream().filter(Objects::nonNull).distinct().toList();
         if (!distinctIds.isEmpty()) {
@@ -273,6 +430,32 @@ public class DeviceService {
             throw new BusinessException(404, "设备不存在");
         }
         return device;
+    }
+
+    /** 查询可访问设备：管理员任意设备；普通用户须为所有者或被授权查看 */
+    private Device requireAccessibleDevice(Long id, DataScope scope) {
+        Device device = requireDevice(id);
+        if (scope != null && !scope.admin()
+                && !scope.userId().equals(device.getOwnerId())
+                && userDeviceMapper.selectCount(new LambdaQueryWrapper<UserDevice>()
+                .eq(UserDevice::getDeviceId, id)
+                .eq(UserDevice::getUserId, scope.userId())) == 0) {
+            throw new BusinessException(403, "无权访问该设备");
+        }
+        return device;
+    }
+
+    /** 校验设备写权限：管理员任意设备；普通用户仅限自己拥有的设备 */
+    public Device requireOwnedDevice(Long id, DataScope scope) {
+        Device device = requireDevice(id);
+        if (scope != null && !scope.admin() && !scope.userId().equals(device.getOwnerId())) {
+            throw new BusinessException(403, "无权操作该设备");
+        }
+        return device;
+    }
+
+    private String accessibleDeviceIdsSql(Long userId) {
+        return "SELECT device_id FROM user_device WHERE user_id = " + userId;
     }
 
     private SysUser requireUser(Long id) {

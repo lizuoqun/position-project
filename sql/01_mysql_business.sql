@@ -162,6 +162,27 @@ CREATE TABLE `user_device` (
   KEY `idx_device` (`device_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='用户-设备绑定表(数据权限)';
 
+-- 2.4 设备位置上报表
+-- 记录每次设备上报的位置及状态参数, 同时回写 device 表的最后位置快照
+DROP TABLE IF EXISTS `device_report`;
+CREATE TABLE `device_report` (
+  `id`          BIGINT        NOT NULL AUTO_INCREMENT COMMENT '上报ID',
+  `device_id`   BIGINT        NOT NULL                COMMENT '设备ID',
+  `device_no`   VARCHAR(64)   NOT NULL                COMMENT '设备编号(冗余)',
+  `lng`         DECIMAL(10,7) NOT NULL                COMMENT '经度(WGS84)',
+  `lat`         DECIMAL(10,7) NOT NULL                COMMENT '纬度(WGS84)',
+  `altitude`    DECIMAL(10,2) DEFAULT NULL            COMMENT '海拔(米)',
+  `speed`       DECIMAL(8,2)  DEFAULT NULL            COMMENT '速度(km/h)',
+  `direction`   INT           DEFAULT NULL            COMMENT '方向角(0-359度)',
+  `accuracy`    DECIMAL(8,2)  DEFAULT NULL            COMMENT '定位精度(米)',
+  `battery`     TINYINT       DEFAULT NULL            COMMENT '电量(0-100)',
+  `report_time` DATETIME      NOT NULL                COMMENT '上报时间',
+  `created_at`  DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '入库时间',
+  PRIMARY KEY (`id`),
+  KEY `idx_device_time` (`device_id`, `report_time`),
+  KEY `idx_report_time` (`report_time`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='设备位置上报表';
+
 -- ------------------------------------------------------------
 -- 三、日志
 -- ------------------------------------------------------------
@@ -286,6 +307,8 @@ CREATE TABLE `geofence` (
   `points`      TEXT          DEFAULT NULL            COMMENT '顶点坐标JSON数组(多边形)',
   `alert_type`  TINYINT       DEFAULT 3               COMMENT '告警: 1进入 2离开 3进出都告警',
   `status`      TINYINT       NOT NULL DEFAULT 1      COMMENT '状态: 1启用 0停用',
+  `color`       VARCHAR(20)   NOT NULL DEFAULT '#409EFF' COMMENT '围栏颜色',
+  `remark`      VARCHAR(500)  DEFAULT NULL            COMMENT '备注',
   `created_at`  DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at`  DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),

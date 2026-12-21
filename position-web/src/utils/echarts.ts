@@ -6,7 +6,8 @@ import {
   LegendComponent,
   TitleComponent,
   DataZoomComponent,
-  ToolboxComponent
+  ToolboxComponent,
+  GraphicComponent
 } from 'echarts/components'
 import { CanvasRenderer } from 'echarts/renderers'
 
@@ -22,6 +23,7 @@ echarts.use([
   TitleComponent,
   DataZoomComponent,
   ToolboxComponent,
+  GraphicComponent,
   CanvasRenderer
 ])
 

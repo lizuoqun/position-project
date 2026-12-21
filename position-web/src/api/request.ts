@@ -21,16 +21,26 @@ request.interceptors.request.use(
 
 request.interceptors.response.use(
   (response: AxiosResponse<ApiResult>) => {
+    // 二进制文件流（导出等）直接返回 Blob，不走业务码解包
+    if (response.config.responseType === 'blob') {
+      return response.data as never
+    }
     const res = response.data
     if (res.code === 200) {
       return res.data as never
     }
-    // 单点登录被顶下线
+    // 未登录 / 登录过期 / 被顶下线
     if (res.code === 401 || res.code === 401001) {
-      ElMessage.warning('账号已在其他设备登录，请重新登录')
+      const hadToken = Boolean(localStorage.getItem('token'))
       localStorage.removeItem('token')
       localStorage.removeItem('userInfo')
-      router.push('/login')
+      // 主动退出后本地令牌已清空，此时在途请求返回 401 不再重复提示
+      if (hadToken) {
+        ElMessage.warning(res.message || '登录已失效，请重新登录')
+        if (router.currentRoute.value.name !== 'Login') {
+          router.push('/login')
+        }
+      }
       return Promise.reject(res)
     }
     ElMessage.error(res.message || '请求失败')

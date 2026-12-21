@@ -19,6 +19,11 @@ public class OperLogService {
 
     private final SysOperLogMapper operLogMapper;
 
+    /** 写入操作日志（供操作日志切面调用） */
+    public void save(SysOperLog operLog) {
+        operLogMapper.insert(operLog);
+    }
+
     public PageResult<SysOperLog> page(OperLogQuery query) {
         long pageNum = Math.max(query.getPageNum(), 1);
         long pageSize = normalizePageSize(query.getPageSize());

@@ -52,4 +52,12 @@ public class GeofenceSaveRequest {
 
     /** 状态：1启用 0停用 */
     private Integer status;
+
+    /** 围栏颜色（十六进制，默认 #409EFF） */
+    @Size(max = 20, message = "颜色值最多20字符")
+    private String color;
+
+    /** 备注 */
+    @Size(max = 500, message = "备注最多500字符")
+    private String remark;
 }

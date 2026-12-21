@@ -1,11 +1,13 @@
 package com.example.position.controller;
 
+import com.example.position.annotation.OperLog;
 import com.example.position.common.PageResult;
 import com.example.position.common.Result;
 import com.example.position.dto.AlertHandleRequest;
 import com.example.position.dto.AlertRecordQuery;
 import com.example.position.entity.SysUser;
 import com.example.position.security.CurrentUserResolver;
+import com.example.position.security.DataScopeHelper;
 import com.example.position.service.AlertRecordService;
 import com.example.position.vo.AlertRecordVO;
 import jakarta.servlet.http.HttpServletRequest;
@@ -29,31 +31,34 @@ public class AlertRecordController {
 
     private final AlertRecordService recordService;
     private final CurrentUserResolver currentUserResolver;
+    private final DataScopeHelper dataScopeHelper;
 
-    /** 分页查询告警记录 */
+    /** 分页查询告警记录（普通用户仅本人告警） */
     @GetMapping
-    public Result<PageResult<AlertRecordVO>> pageRecords(AlertRecordQuery query) {
-        return Result.ok(recordService.pageRecords(query));
+    public Result<PageResult<AlertRecordVO>> pageRecords(AlertRecordQuery query, HttpServletRequest request) {
+        return Result.ok(recordService.pageRecords(query, dataScopeHelper.requireScope(request)));
     }
 
     /** 告警记录详情 */
     @GetMapping("/{id}")
-    public Result<AlertRecordVO> getRecord(@PathVariable Long id) {
-        return Result.ok(recordService.getRecord(id));
+    public Result<AlertRecordVO> getRecord(@PathVariable Long id, HttpServletRequest request) {
+        return Result.ok(recordService.getRecord(id, dataScopeHelper.requireScope(request)));
     }
 
     /** 批量处理 / 忽略告警（记录当前处理人） */
     @PostMapping("/handle")
+    @OperLog(module = "预警管理", type = "处理", description = "处理告警记录")
     public Result<Integer> handleRecords(HttpServletRequest request,
                                          @Valid @RequestBody AlertHandleRequest body) {
         SysUser current = currentUserResolver.requireCurrentUser(request);
-        return Result.ok(recordService.handleRecords(body, current.getId()));
+        return Result.ok(recordService.handleRecords(body, current.getId(), dataScopeHelper.requireScope(request)));
     }
 
     /** 删除告警记录 */
     @DeleteMapping("/{id}")
-    public Result<Void> deleteRecord(@PathVariable Long id) {
-        recordService.deleteRecord(id);
+    @OperLog(module = "预警管理", type = "删除", description = "删除告警记录")
+    public Result<Void> deleteRecord(@PathVariable Long id, HttpServletRequest request) {
+        recordService.deleteRecord(id, dataScopeHelper.requireScope(request));
         return Result.ok();
     }
 }

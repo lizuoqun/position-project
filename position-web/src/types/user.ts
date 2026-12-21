@@ -4,6 +4,8 @@ export interface UserInfo {
   username?: string
   nickname?: string
   avatar?: string
+  /** 是否超级管理员（管理员可看全部数据，普通用户仅看本人数据） */
+  admin?: boolean
 }
 
 /** 系统用户 */
@@ -15,6 +17,8 @@ export interface SysUser {
   email?: string
   avatar?: string
   status?: number
+  /** 是否超级管理员 */
+  admin?: boolean
   lastLoginIp?: string
   lastLoginTime?: string
   createdAt?: string

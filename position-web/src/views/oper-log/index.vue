@@ -71,8 +71,9 @@
             label="序号"
             width="70"
             align="center"
+            fixed="left"
           />
-          <el-table-column label="时间" width="180">
+          <el-table-column label="时间" width="180" align="center" fixed="left">
             <template #default="{ row }">
               <span class="text-[#334155] tabular-nums">{{ formatTime(row.operTime) }}</span>
             </template>
@@ -86,14 +87,14 @@
             </template>
           </el-table-column>
           <el-table-column prop="description" label="描述" min-width="180" show-overflow-tooltip />
-          <el-table-column prop="method" label="请求方法" width="110" show-overflow-tooltip />
+          <el-table-column prop="method" label="请求方法"  min-width="220" show-overflow-tooltip />
           <el-table-column
             prop="requestUrl"
             label="请求地址"
             min-width="220"
             show-overflow-tooltip
           />
-          <el-table-column prop="ip" label="IP" width="140" show-overflow-tooltip />
+          <el-table-column prop="ip" label="IP" width="100" show-overflow-tooltip />
           <el-table-column label="耗时" width="100" align="right">
             <template #default="{ row }">
               <span class="text-[#334155] tabular-nums">{{
@@ -101,16 +102,16 @@
               }}</span>
             </template>
           </el-table-column>
-          <el-table-column label="结果" width="90">
+          <el-table-column label="结果" align="center" width="90">
             <template #default="{ row }">
               <el-tag :type="statusTagType(row.status)" effect="light">
                 {{ statusLabel(row.status) }}
               </el-tag>
             </template>
           </el-table-column>
-          <el-table-column label="操作" width="90" fixed="right">
+          <el-table-column label="操作" width="90" align="center" fixed="right">
             <template #default="{ row }">
-              <el-button link type="primary" @click="openDetail(row)">详情</el-button>
+              <el-button link type="primary" @click="openDetail(row as OperLog)">详情</el-button>
             </template>
           </el-table-column>
         </el-table>
@@ -130,56 +131,7 @@
       </div>
     </section>
 
-    <el-drawer v-model="detailVisible" title="操作日志详情" size="560px">
-      <template v-if="currentRow">
-        <el-descriptions :column="1" border>
-          <el-descriptions-item label="日志 ID">{{ currentRow.id }}</el-descriptions-item>
-          <el-descriptions-item label="操作时间">
-            {{ formatTime(currentRow.operTime) }}
-          </el-descriptions-item>
-          <el-descriptions-item label="操作人">
-            {{ currentRow.username || '-' }}
-            <span v-if="currentRow.userId != null" class="ml-2 text-[#94a3b8]">
-              （用户 ID：{{ currentRow.userId }}）
-            </span>
-          </el-descriptions-item>
-          <el-descriptions-item label="模块 / 类型">
-            {{ currentRow.module || '-' }} / {{ currentRow.type || '-' }}
-          </el-descriptions-item>
-          <el-descriptions-item label="描述">
-            {{ currentRow.description || '-' }}
-          </el-descriptions-item>
-          <el-descriptions-item label="请求方法">
-            {{ currentRow.method || '-' }}
-          </el-descriptions-item>
-          <el-descriptions-item label="请求地址">
-            <span class="break-all">{{ currentRow.requestUrl || '-' }}</span>
-          </el-descriptions-item>
-          <el-descriptions-item label="IP 地址">{{ currentRow.ip || '-' }}</el-descriptions-item>
-          <el-descriptions-item label="User-Agent">
-            <span class="break-all">{{ currentRow.userAgent || '-' }}</span>
-          </el-descriptions-item>
-          <el-descriptions-item label="结果 / 耗时">
-            <el-tag :type="statusTagType(currentRow.status)" effect="light">
-              {{ statusLabel(currentRow.status) }}
-            </el-tag>
-            <span class="ml-2 text-[#94a3b8]">
-              {{ currentRow.costMs != null ? `${currentRow.costMs} ms` : '-' }}
-            </span>
-          </el-descriptions-item>
-          <el-descriptions-item label="请求参数">
-            <pre
-              class="m-0 max-h-[220px] overflow-auto rounded-lg border border-[#eef2f7] bg-[#f8fafc] px-3 py-2.5 leading-[1.6] break-all whitespace-pre-wrap text-[#334155]"
-              >{{ formatJson(currentRow.requestParam) }}</pre>
-          </el-descriptions-item>
-          <el-descriptions-item label="错误信息">
-            <pre
-              class="m-0 max-h-[220px] overflow-auto rounded-lg border border-[#fee2e2] bg-[#fef2f2] px-3 py-2.5 leading-[1.6] break-all whitespace-pre-wrap text-[#dc2626]"
-              >{{ currentRow.errorMsg || '-' }}</pre>
-          </el-descriptions-item>
-        </el-descriptions>
-      </template>
-    </el-drawer>
+    <DetailDialog v-model="detailVisible" :row="currentRow" />
   </div>
 </template>
 
@@ -187,20 +139,12 @@
 import type { OperLog } from '@/api'
 import { useOperLogStore } from '@/stores/operLog'
 import { rowIndex } from '@/utils/table'
+import DetailDialog from './components/DetailDialog.vue'
 
 const store = useOperLogStore()
 
 const { query, dateRange, pageNum, pageSize, total, list, loading } = storeToRefs(store)
-const {
-  formatTime,
-  statusLabel,
-  statusTagType,
-  formatJson,
-  search,
-  reset,
-  changePageSize,
-  changePage
-} = store
+const { search, reset, changePageSize, changePage, statusTagType, statusLabel, formatTime } = store
 
 const detailVisible = ref(false)
 const currentRow = ref<OperLog | null>(null)

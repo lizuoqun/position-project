@@ -1,5 +1,6 @@
 package com.example.position.controller;
 
+import com.example.position.annotation.OperLog;
 import com.example.position.common.PageResult;
 import com.example.position.common.Result;
 import com.example.position.dto.ProfileUpdateRequest;
@@ -8,6 +9,7 @@ import com.example.position.dto.UserQuery;
 import com.example.position.dto.UserSaveRequest;
 import com.example.position.entity.SysUser;
 import com.example.position.security.CurrentUserResolver;
+import com.example.position.security.DataScopeHelper;
 import com.example.position.service.UserService;
 import com.example.position.vo.UserVO;
 import jakarta.servlet.http.HttpServletRequest;
@@ -33,6 +35,7 @@ public class UserController {
 
     private final UserService userService;
     private final CurrentUserResolver currentUserResolver;
+    private final DataScopeHelper dataScopeHelper;
 
     /** 当前登录用户个人信息 */
     @GetMapping("/profile")
@@ -43,6 +46,7 @@ public class UserController {
 
     /** 修改当前登录用户个人信息（昵称/手机号/邮箱/头像） */
     @PutMapping("/profile")
+    @OperLog(module = "个人中心", type = "修改", description = "修改个人信息")
     public Result<UserVO> updateProfile(HttpServletRequest request,
                                         @Valid @RequestBody ProfileUpdateRequest profileRequest) {
         SysUser current = currentUserResolver.requireCurrentUser(request);
@@ -50,52 +54,68 @@ public class UserController {
         return Result.ok(userService.getUser(current.getId()));
     }
 
-    /** 分页查询用户 */
+    /** 分页查询用户（仅超级管理员） */
     @GetMapping
-    public Result<PageResult<UserVO>> pageUsers(UserQuery query) {
+    public Result<PageResult<UserVO>> pageUsers(UserQuery query, HttpServletRequest request) {
+        dataScopeHelper.requireAdmin(request);
         return Result.ok(userService.pageUsers(query));
     }
 
-    /** 用户详情 */
+    /** 用户详情（仅超级管理员） */
     @GetMapping("/{id}")
-    public Result<UserVO> getUser(@PathVariable Long id) {
+    public Result<UserVO> getUser(@PathVariable Long id, HttpServletRequest request) {
+        dataScopeHelper.requireAdmin(request);
         return Result.ok(userService.getUser(id));
     }
 
-    /** 新增用户 */
+    /** 新增用户（仅超级管理员） */
     @PostMapping
-    public Result<Void> createUser(@Valid @RequestBody UserSaveRequest request) {
-        request.setId(null);
-        userService.saveUser(request);
+    @OperLog(module = "用户管理", type = "新增", description = "新增用户")
+    public Result<Void> createUser(@Valid @RequestBody UserSaveRequest body, HttpServletRequest request) {
+        dataScopeHelper.requireAdmin(request);
+        body.setId(null);
+        userService.saveUser(body);
         return Result.ok();
     }
 
-    /** 修改用户 */
+    /** 修改用户（仅超级管理员） */
     @PutMapping("/{id}")
-    public Result<Void> updateUser(@PathVariable Long id, @Valid @RequestBody UserSaveRequest request) {
-        request.setId(id);
-        userService.saveUser(request);
+    @OperLog(module = "用户管理", type = "修改", description = "修改用户")
+    public Result<Void> updateUser(@PathVariable Long id, @Valid @RequestBody UserSaveRequest body,
+                                   HttpServletRequest request) {
+        dataScopeHelper.requireAdmin(request);
+        body.setId(id);
+        userService.saveUser(body);
         return Result.ok();
     }
 
-    /** 删除用户（逻辑删除） */
+    /** 删除用户（逻辑删除，仅超级管理员） */
     @DeleteMapping("/{id}")
-    public Result<Void> deleteUser(@PathVariable Long id) {
+    @OperLog(module = "用户管理", type = "删除", description = "删除用户")
+    public Result<Void> deleteUser(@PathVariable Long id, HttpServletRequest request) {
+        dataScopeHelper.requireAdmin(request);
         userService.deleteUser(id);
         return Result.ok();
     }
 
-    /** 启用 / 禁用用户 */
+    /** 启用 / 禁用用户（仅超级管理员） */
     @PutMapping("/{id}/status")
-    public Result<Void> changeStatus(@PathVariable Long id, @RequestParam Integer status) {
+    @OperLog(module = "用户管理", type = "修改", description = "修改用户状态")
+    public Result<Void> changeStatus(@PathVariable Long id, @RequestParam Integer status,
+                                     HttpServletRequest request) {
+        dataScopeHelper.requireAdmin(request);
         userService.changeStatus(id, status);
         return Result.ok();
     }
 
-    /** 重置密码 */
+    /** 重置密码（仅超级管理员） */
     @PutMapping("/{id}/password")
-    public Result<Void> resetPassword(@PathVariable Long id, @Valid @RequestBody ResetPasswordRequest request) {
-        userService.resetPassword(id, request.getPassword());
+    @OperLog(module = "用户管理", type = "重置", description = "重置用户密码")
+    public Result<Void> resetPassword(@PathVariable Long id,
+                                      @Valid @RequestBody ResetPasswordRequest body,
+                                      HttpServletRequest request) {
+        dataScopeHelper.requireAdmin(request);
+        userService.resetPassword(id, body.getPassword());
         return Result.ok();
     }
 }

@@ -1,8 +1,8 @@
 import { defineStore } from 'pinia'
 import { computed, reactive, ref, watch } from 'vue'
-import { deviceApi } from '@/api'
+import { deviceApi, geofenceApi } from '@/api'
 import { loadIcon } from '@/assets/icons'
-import type { DeviceMapPoint } from '@/types'
+import type { DeviceMapPoint, Geofence } from '@/types'
 
 export interface StatusInfo {
   label: string
@@ -29,6 +29,14 @@ export const useMonitorStore = defineStore('monitor', () => {
   const autoRefresh = ref(true)
   const lastUpdated = ref('')
   const svgCache = reactive<Record<number, string>>({})
+
+  // ---------- 当前用户围栏 ----------
+  const fences = ref<Geofence[]>([])
+  const fenceVisible = ref(true)
+
+  const toggleFenceVisible = () => {
+    fenceVisible.value = !fenceVisible.value
+  }
 
   let refreshTimer: ReturnType<typeof setInterval> | null = null
 
@@ -79,6 +87,14 @@ export const useMonitorStore = defineStore('monitor', () => {
     }
   }
 
+  const loadFences = async () => {
+    try {
+      fences.value = await geofenceApi.myList()
+    } catch {
+      fences.value = []
+    }
+  }
+
   const stopAutoRefresh = () => {
     if (refreshTimer) {
       clearInterval(refreshTimer)
@@ -88,7 +104,12 @@ export const useMonitorStore = defineStore('monitor', () => {
 
   const startAutoRefresh = () => {
     stopAutoRefresh()
-    if (autoRefresh.value) refreshTimer = setInterval(() => loadPoints(), REFRESH_INTERVAL)
+    if (autoRefresh.value) {
+      refreshTimer = setInterval(() => {
+        loadPoints()
+        loadFences()
+      }, REFRESH_INTERVAL)
+    }
   }
 
   watch(autoRefresh, value => (value ? startAutoRefresh() : stopAutoRefresh()))
@@ -101,6 +122,9 @@ export const useMonitorStore = defineStore('monitor', () => {
     keyword,
     autoRefresh,
     lastUpdated,
+    fences,
+    fenceVisible,
+    toggleFenceVisible,
     statusMeta,
     legend,
     statusVisible,
@@ -111,6 +135,7 @@ export const useMonitorStore = defineStore('monitor', () => {
     iconUri,
     preloadIcons,
     loadPoints,
+    loadFences,
     startAutoRefresh,
     dispose
   }

@@ -37,10 +37,11 @@ position-project/
 
 **后端（`position-server`）**
 
-- 认证：`POST /api/auth/login`（账号密码登录、JWT 签发、登录日志记录、客户端 IP 解析）
+- 认证：`GET /api/auth/captcha`（登录图形验证码：4 位字母数字图片，答案存 Redis 5 分钟、一次性校验、同 IP 获取限流，`captcha.enabled` 可关闭）、`POST /api/auth/login`（账号密码 + 图形验证码登录、JWT 签发、登录日志记录、客户端 IP 解析）、`POST /api/auth/register`（自助注册，无需验证码）、`POST /api/auth/logout`（递增会话版本使令牌立即失效并记录登出日志）
 - 健康检查：`GET /api/health`
 - 基础设施：统一返回 `Result`、业务异常 `BusinessException`、全局异常处理 `GlobalExceptionHandler`
-- 数据层：`sys_user` / `device` / `sys_login_log` 实体与 Mapper、JWT 工具类 `JwtUtil`
+- 操作日志：`@OperLog` 注解 + `OperLogAspect` AOP 切面，43 处 Controller 写操作自动记录到 `sys_oper_log`（敏感参数脱敏、记录耗时与成功/失败异常信息）
+- 数据层：`sys_user` / `device` / `sys_login_log` / `sys_oper_log` 实体与 Mapper、JWT 工具类 `JwtUtil`
 
 **前端（`position-web`）**
 
@@ -49,7 +50,7 @@ position-project/
 - 静态资源：`SvgIcon` 图标组件（SVG 按需加载）
 - 说明：页面多为骨架/占位实现，数据交互与安全拦截将随后端模块推进逐步接入。
 
-> 尚未落地的模块（RBAC 与数据权限、MQTT→Kafka 消费链路、SSE 实时推送、操作日志切面、轨迹查询等）以规划方案为准，一期按链路顺序逐步补齐。
+> 尚未落地的模块（MQTT→Kafka 消费链路、SSE 实时推送、告警检测引擎、数据大屏等）以规划方案为准，一期按链路顺序逐步补齐。
 
 ## 启动方式
 
@@ -66,12 +67,12 @@ docker compose up -d
 | --- | --- | --- |
 | MySQL | 3307 → 容器 3306 | 映射到 3307 以避免与本机 3306 冲突 |
 | Redis | 6379 | — |
-| 对象存储（SILO） | 9000 / 9001 | S3 API / 管理控制台 |
+| 对象存储（SILO） | 9000 / 9002 | S3 API / 管理控制台（容器内 9001，本机 9001 被占用时映射到 9002） |
 | Kafka | 9092 | KRaft 模式，免 Zookeeper |
 | EMQX | 1883 / 8083 / 8883 / 18083 | MQTT TCP / WebSocket / TLS / Dashboard（已关闭匿名登录） |
 | TDengine | 6030 / 6041 / 6042-6049 | Native / RESTful / RPC |
 
-对象存储使用 SILO（`pgsty/silo`）：MinIO 官方镜像已从 Docker Hub 下架，SILO 为兼容替代，`MINIO_ROOT_*` 环境变量、9000/9001 端口与 S3 接口均与 MinIO 一致；首次启动自动创建 `avatar`（公开读）、`device`、`attachment`（私有读）三个桶。
+对象存储使用 SILO（`pgsty/silo`）：MinIO 官方镜像已从 Docker Hub 下架，SILO 为兼容替代，`MINIO_ROOT_*` 环境变量、9000 API 与 S3 接口均与 MinIO 一致；首次启动自动创建 `avatar`（公开读）、`device`、`attachment`（私有读）三个桶。头像通过 `POST /api/file/upload` 上传、`GET /api/file/{id}` 读取，元数据记录在 `sys_file`，`sys_user.avatar` 保存文件访问地址。
 
 ### 2. 启动后端
 

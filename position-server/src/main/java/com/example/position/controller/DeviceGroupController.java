@@ -1,9 +1,12 @@
 package com.example.position.controller;
 
+import com.example.position.annotation.OperLog;
 import com.example.position.common.Result;
 import com.example.position.dto.DeviceGroupSaveRequest;
+import com.example.position.security.DataScopeHelper;
 import com.example.position.service.DeviceGroupService;
 import com.example.position.vo.DeviceGroupVO;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -26,33 +29,39 @@ import java.util.List;
 public class DeviceGroupController {
 
     private final DeviceGroupService deviceGroupService;
+    private final DataScopeHelper dataScopeHelper;
 
-    /** 全部分组（扁平列表，前端组树） */
+    /** 可见分组（扁平列表，前端组树；普通用户仅本人相关分组） */
     @GetMapping
-    public Result<List<DeviceGroupVO>> listAll() {
-        return Result.ok(deviceGroupService.listAll());
+    public Result<List<DeviceGroupVO>> listAll(HttpServletRequest request) {
+        return Result.ok(deviceGroupService.listAll(dataScopeHelper.requireScope(request)));
     }
 
     /** 新增分组 */
     @PostMapping
-    public Result<Void> createGroup(@Valid @RequestBody DeviceGroupSaveRequest request) {
+    @OperLog(module = "设备分组", type = "新增", description = "新增设备分组")
+    public Result<Void> createGroup(@Valid @RequestBody DeviceGroupSaveRequest request,
+                                    HttpServletRequest httpRequest) {
         request.setId(null);
-        deviceGroupService.saveGroup(request);
+        deviceGroupService.saveGroup(request, dataScopeHelper.requireScope(httpRequest));
         return Result.ok();
     }
 
     /** 修改分组 */
     @PutMapping("/{id}")
-    public Result<Void> updateGroup(@PathVariable Long id, @Valid @RequestBody DeviceGroupSaveRequest request) {
+    @OperLog(module = "设备分组", type = "修改", description = "修改设备分组")
+    public Result<Void> updateGroup(@PathVariable Long id, @Valid @RequestBody DeviceGroupSaveRequest request,
+                                    HttpServletRequest httpRequest) {
         request.setId(id);
-        deviceGroupService.saveGroup(request);
+        deviceGroupService.saveGroup(request, dataScopeHelper.requireScope(httpRequest));
         return Result.ok();
     }
 
     /** 删除分组 */
     @DeleteMapping("/{id}")
-    public Result<Void> deleteGroup(@PathVariable Long id) {
-        deviceGroupService.deleteGroup(id);
+    @OperLog(module = "设备分组", type = "删除", description = "删除设备分组")
+    public Result<Void> deleteGroup(@PathVariable Long id, HttpServletRequest request) {
+        deviceGroupService.deleteGroup(id, dataScopeHelper.requireScope(request));
         return Result.ok();
     }
 }

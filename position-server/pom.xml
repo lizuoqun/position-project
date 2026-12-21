@@ -25,6 +25,7 @@
         <hutool.version>5.8.32</hutool.version>
         <!-- springdoc 2.6.x 对应 Spring Boot 3.3.x；2.7+ 依赖 Spring Framework 6.2(Boot 3.4) 会启动失败 -->
         <springdoc.version>2.6.0</springdoc.version>
+        <poi.version>5.2.5</poi.version>
     </properties>
 
     <dependencies>
@@ -94,6 +95,12 @@
             <groupId>com.taosdata.jdbc</groupId>
             <artifactId>taos-jdbcdriver</artifactId>
             <version>3.3.2</version>
+        </dependency>
+        <!-- Excel 导出 (Apache POI) -->
+        <dependency>
+            <groupId>org.apache.poi</groupId>
+            <artifactId>poi-ooxml</artifactId>
+            <version>${poi.version}</version>
         </dependency>
         <!-- Hutool 工具类 -->
         <dependency>

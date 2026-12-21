@@ -10,6 +10,7 @@ import com.example.position.entity.SysUser;
 import com.example.position.mapper.DeviceGroupMapper;
 import com.example.position.mapper.DeviceMapper;
 import com.example.position.mapper.SysUserMapper;
+import com.example.position.security.DataScope;
 import com.example.position.vo.DeviceGroupVO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -32,12 +33,20 @@ public class DeviceGroupService {
     private final DeviceMapper deviceMapper;
     private final SysUserMapper userMapper;
 
-    /** 全部分组（扁平列表，按父级、排序、ID 排序，前端自行组树） */
-    public List<DeviceGroupVO> listAll() {
-        List<DeviceGroup> groups = groupMapper.selectList(new LambdaQueryWrapper<DeviceGroup>()
+    /** 可见分组（扁平列表，按父级、排序、ID 排序，前端自行组树；普通用户仅本人分组及含本人绑定设备的分组） */
+    public List<DeviceGroupVO> listAll(DataScope scope) {
+        LambdaQueryWrapper<DeviceGroup> wrapper = new LambdaQueryWrapper<DeviceGroup>()
                 .orderByAsc(DeviceGroup::getParentId)
                 .orderByAsc(DeviceGroup::getSort)
-                .orderByAsc(DeviceGroup::getId));
+                .orderByAsc(DeviceGroup::getId);
+        if (scope != null && !scope.admin()) {
+            Long userId = scope.userId();
+            wrapper.and(w -> w.eq(DeviceGroup::getOwnerId, userId)
+                    .or().inSql(DeviceGroup::getId,
+                            "SELECT DISTINCT d.group_id FROM device d INNER JOIN user_device ud ON ud.device_id = d.id"
+                                    + " WHERE ud.user_id = " + userId + " AND d.group_id IS NOT NULL AND d.deleted = 0"));
+        }
+        List<DeviceGroup> groups = groupMapper.selectList(wrapper);
 
         List<Long> ownerIds = groups.stream().map(DeviceGroup::getOwnerId)
                 .filter(Objects::nonNull).distinct().toList();
@@ -45,10 +54,15 @@ public class DeviceGroupService {
                 : userMapper.selectBatchIds(ownerIds).stream()
                 .collect(Collectors.toMap(SysUser::getId, DeviceGroupService::displayName));
 
-        // 统计各分组直属设备数量（select 仅取 group_id，逻辑删除自动过滤）
-        Map<Long, Long> countMap = deviceMapper.selectList(new LambdaQueryWrapper<Device>()
-                        .select(Device::getGroupId)
-                        .isNotNull(Device::getGroupId))
+        // 统计各分组直属设备数量（普通用户仅统计本人绑定设备，避免泄露他人设备数量）
+        LambdaQueryWrapper<Device> deviceCountWrapper = new LambdaQueryWrapper<Device>()
+                .select(Device::getGroupId)
+                .isNotNull(Device::getGroupId);
+        if (scope != null && !scope.admin()) {
+            deviceCountWrapper.inSql(Device::getId,
+                    "SELECT device_id FROM user_device WHERE user_id = " + scope.userId());
+        }
+        Map<Long, Long> countMap = deviceMapper.selectList(deviceCountWrapper)
                 .stream()
                 .collect(Collectors.groupingBy(Device::getGroupId, Collectors.counting()));
 
@@ -57,13 +71,14 @@ public class DeviceGroupService {
                 countMap.getOrDefault(group.getId(), 0L))).toList();
     }
 
-    /** 新增或修改分组 */
+    /** 新增或修改分组（普通用户分组归属强制为本人，仅能维护自己创建的分组） */
     @Transactional(rollbackFor = Exception.class)
-    public void saveGroup(DeviceGroupSaveRequest req) {
+    public void saveGroup(DeviceGroupSaveRequest req, DataScope scope) {
         String groupName = req.getGroupName().trim();
         long parentId = req.getParentId() == null || req.getParentId() < 0 ? 0L : req.getParentId();
-        validateParent(req.getId(), parentId);
+        validateParent(req.getId(), parentId, scope);
 
+        Long ownerId = scope != null && !scope.admin() ? scope.userId() : req.getOwnerId();
         Long duplicated = groupMapper.selectCount(new LambdaQueryWrapper<DeviceGroup>()
                 .eq(DeviceGroup::getParentId, parentId)
                 .eq(DeviceGroup::getGroupName, groupName)
@@ -71,8 +86,8 @@ public class DeviceGroupService {
         if (duplicated != null && duplicated > 0) {
             throw new BusinessException("同级分组下已存在同名分组：" + groupName);
         }
-        if (req.getOwnerId() != null) {
-            SysUser owner = userMapper.selectById(req.getOwnerId());
+        if (ownerId != null) {
+            SysUser owner = userMapper.selectById(ownerId);
             if (owner == null) {
                 throw new BusinessException("所属用户不存在");
             }
@@ -82,27 +97,27 @@ public class DeviceGroupService {
         if (req.getId() == null) {
             DeviceGroup entity = new DeviceGroup();
             entity.setGroupName(groupName);
-            entity.setOwnerId(req.getOwnerId());
+            entity.setOwnerId(ownerId);
             entity.setParentId(parentId);
             entity.setSort(sort);
             groupMapper.insert(entity);
             return;
         }
 
-        requireGroup(req.getId());
+        requireOwnedGroup(req.getId(), scope);
         // 显式 set，支持清空可空的所属用户
         groupMapper.update(null, new LambdaUpdateWrapper<DeviceGroup>()
                 .eq(DeviceGroup::getId, req.getId())
                 .set(DeviceGroup::getGroupName, groupName)
-                .set(DeviceGroup::getOwnerId, req.getOwnerId())
+                .set(DeviceGroup::getOwnerId, ownerId)
                 .set(DeviceGroup::getParentId, parentId)
                 .set(DeviceGroup::getSort, sort));
     }
 
     /** 删除分组：存在子分组或设备时拒绝 */
     @Transactional(rollbackFor = Exception.class)
-    public void deleteGroup(Long id) {
-        requireGroup(id);
+    public void deleteGroup(Long id, DataScope scope) {
+        requireOwnedGroup(id, scope);
         Long children = groupMapper.selectCount(new LambdaQueryWrapper<DeviceGroup>()
                 .eq(DeviceGroup::getParentId, id));
         if (children != null && children > 0) {
@@ -128,16 +143,29 @@ public class DeviceGroupService {
         return group;
     }
 
+    /** 校验分组写权限：管理员任意分组，普通用户仅自己拥有的分组 */
+    private DeviceGroup requireOwnedGroup(Long id, DataScope scope) {
+        DeviceGroup group = requireGroup(id);
+        if (scope != null && !scope.admin() && !scope.userId().equals(group.getOwnerId())) {
+            throw new BusinessException(403, "无权操作该设备分组");
+        }
+        return group;
+    }
+
     /** 校验上级分组：不能是自己或自己的子孙，非顶级时上级必须存在 */
-    private void validateParent(Long selfId, long parentId) {
+    private void validateParent(Long selfId, long parentId, DataScope scope) {
         if (parentId == 0L) {
             return;
         }
         if (selfId != null && selfId == parentId) {
             throw new BusinessException("上级分组不能是自己");
         }
-        if (groupMapper.selectById(parentId) == null) {
+        DeviceGroup parent = groupMapper.selectById(parentId);
+        if (parent == null) {
             throw new BusinessException("上级分组不存在");
+        }
+        if (scope != null && !scope.admin() && !scope.userId().equals(parent.getOwnerId())) {
+            throw new BusinessException(403, "无权使用该上级分组");
         }
         if (selfId == null) {
             return;

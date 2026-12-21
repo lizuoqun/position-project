@@ -21,7 +21,7 @@ const mapRef = ref<InstanceType<typeof MapView> | null>(null)
 
 onMounted(async () => {
   await store.preloadIcons()
-  await store.loadPoints()
+  await Promise.all([store.loadPoints(), store.loadFences()])
   store.startAutoRefresh()
 })
 
