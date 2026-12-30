@@ -354,7 +354,8 @@ const handleLogin = async () => {
       username: res.username || form.username,
       nickname: res.nickname || res.username || form.username,
       avatar: res.avatar,
-      admin: res.admin === true
+      admin: res.admin === true,
+      permCodes: res.permCodes ?? []
     })
     router.push('/home')
   } catch {

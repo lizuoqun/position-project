@@ -1,10 +1,10 @@
 package com.example.position.controller;
 
+import com.example.position.annotation.RequirePerm;
 import com.example.position.common.PageResult;
 import com.example.position.common.Result;
 import com.example.position.dto.OperLogQuery;
 import com.example.position.entity.SysOperLog;
-import com.example.position.security.DataScopeHelper;
 import com.example.position.service.OperLogService;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
@@ -21,14 +21,13 @@ import org.springframework.web.bind.annotation.RestController;
 public class OperLogController {
 
     private final OperLogService operLogService;
-    private final DataScopeHelper dataScopeHelper;
 
     /**
      * 分页查询操作日志（仅超级管理员可查看）
      */
     @GetMapping
+    @RequirePerm("sys:operlog")
     public Result<PageResult<SysOperLog>> page(OperLogQuery query, HttpServletRequest request) {
-        dataScopeHelper.requireAdmin(request);
         return Result.ok(operLogService.page(query));
     }
 }

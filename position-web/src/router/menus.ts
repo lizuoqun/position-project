@@ -39,7 +39,8 @@ export const menuItems: MenuItem[] = [
       { path: '/system/user', title: '用户管理', icon: 'User', adminOnly: true },
       { path: '/system/role', title: '角色管理', icon: 'UserFilled', adminOnly: true },
       { path: '/system/permission', title: '权限管理', icon: 'Lock', adminOnly: true },
-      { path: '/system/dict', title: '字典管理', icon: 'Collection', adminOnly: true }
+      { path: '/system/dict', title: '字典管理', icon: 'Collection', adminOnly: true },
+      { path: '/system/config', title: '配置管理', icon: 'Operation', adminOnly: true }
     ]
   }
 ]

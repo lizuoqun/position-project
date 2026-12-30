@@ -1,6 +1,7 @@
 package com.example.position.controller;
 
 import com.example.position.annotation.OperLog;
+import com.example.position.annotation.RequirePerm;
 import com.example.position.common.PageResult;
 import com.example.position.common.Result;
 import com.example.position.dto.ProfileUpdateRequest;
@@ -9,7 +10,6 @@ import com.example.position.dto.UserQuery;
 import com.example.position.dto.UserSaveRequest;
 import com.example.position.entity.SysUser;
 import com.example.position.security.CurrentUserResolver;
-import com.example.position.security.DataScopeHelper;
 import com.example.position.service.UserService;
 import com.example.position.vo.UserVO;
 import jakarta.servlet.http.HttpServletRequest;
@@ -35,7 +35,6 @@ public class UserController {
 
     private final UserService userService;
     private final CurrentUserResolver currentUserResolver;
-    private final DataScopeHelper dataScopeHelper;
 
     /** 当前登录用户个人信息 */
     @GetMapping("/profile")
@@ -56,23 +55,23 @@ public class UserController {
 
     /** 分页查询用户（仅超级管理员） */
     @GetMapping
+    @RequirePerm("sys:user")
     public Result<PageResult<UserVO>> pageUsers(UserQuery query, HttpServletRequest request) {
-        dataScopeHelper.requireAdmin(request);
         return Result.ok(userService.pageUsers(query));
     }
 
     /** 用户详情（仅超级管理员） */
     @GetMapping("/{id}")
+    @RequirePerm("sys:user")
     public Result<UserVO> getUser(@PathVariable Long id, HttpServletRequest request) {
-        dataScopeHelper.requireAdmin(request);
         return Result.ok(userService.getUser(id));
     }
 
     /** 新增用户（仅超级管理员） */
     @PostMapping
     @OperLog(module = "用户管理", type = "新增", description = "新增用户")
+    @RequirePerm("sys:user:add")
     public Result<Void> createUser(@Valid @RequestBody UserSaveRequest body, HttpServletRequest request) {
-        dataScopeHelper.requireAdmin(request);
         body.setId(null);
         userService.saveUser(body);
         return Result.ok();
@@ -81,9 +80,9 @@ public class UserController {
     /** 修改用户（仅超级管理员） */
     @PutMapping("/{id}")
     @OperLog(module = "用户管理", type = "修改", description = "修改用户")
+    @RequirePerm("sys:user:edit")
     public Result<Void> updateUser(@PathVariable Long id, @Valid @RequestBody UserSaveRequest body,
                                    HttpServletRequest request) {
-        dataScopeHelper.requireAdmin(request);
         body.setId(id);
         userService.saveUser(body);
         return Result.ok();
@@ -92,8 +91,8 @@ public class UserController {
     /** 删除用户（逻辑删除，仅超级管理员） */
     @DeleteMapping("/{id}")
     @OperLog(module = "用户管理", type = "删除", description = "删除用户")
+    @RequirePerm("sys:user:del")
     public Result<Void> deleteUser(@PathVariable Long id, HttpServletRequest request) {
-        dataScopeHelper.requireAdmin(request);
         userService.deleteUser(id);
         return Result.ok();
     }
@@ -101,9 +100,9 @@ public class UserController {
     /** 启用 / 禁用用户（仅超级管理员） */
     @PutMapping("/{id}/status")
     @OperLog(module = "用户管理", type = "修改", description = "修改用户状态")
+    @RequirePerm("sys:user:edit")
     public Result<Void> changeStatus(@PathVariable Long id, @RequestParam Integer status,
                                      HttpServletRequest request) {
-        dataScopeHelper.requireAdmin(request);
         userService.changeStatus(id, status);
         return Result.ok();
     }
@@ -111,10 +110,10 @@ public class UserController {
     /** 重置密码（仅超级管理员） */
     @PutMapping("/{id}/password")
     @OperLog(module = "用户管理", type = "重置", description = "重置用户密码")
+    @RequirePerm("sys:user:reset")
     public Result<Void> resetPassword(@PathVariable Long id,
                                       @Valid @RequestBody ResetPasswordRequest body,
                                       HttpServletRequest request) {
-        dataScopeHelper.requireAdmin(request);
         userService.resetPassword(id, body.getPassword());
         return Result.ok();
     }

@@ -26,6 +26,20 @@ export interface LoginResponse {
   avatar?: string
   /** 是否超级管理员 */
   admin?: boolean
+  /** 当前用户拥有的权限标识（超级管理员为全部启用标识） */
+  permCodes?: string[]
+}
+
+/** 会话校验结果（实时用户信息） */
+export interface SessionInfo {
+  id: number
+  username: string
+  nickname?: string
+  avatar?: string
+  /** 是否超级管理员 */
+  admin: boolean
+  /** 当前用户拥有的权限标识（角色/权限变更后实时生效） */
+  permCodes: string[]
 }
 
 /** 注册表单 */

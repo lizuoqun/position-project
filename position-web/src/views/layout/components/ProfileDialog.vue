@@ -1,5 +1,5 @@
 <template>
-  <el-dialog v-model="dialogVisible" title="个人中心" width="560px" destroy-on-close>
+  <el-dialog v-model="dialogVisible" title="个人中心" width="720px" destroy-on-close>
     <div v-loading="loading" class="min-h-[190px]">
       <!-- 头部信息卡片 -->
       <div

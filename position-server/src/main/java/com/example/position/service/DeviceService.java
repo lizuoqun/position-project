@@ -416,7 +416,7 @@ public class DeviceService {
             if (userId.equals(device.getOwnerId())) {
                 continue;
             }
-            userDeviceMapper.insert(new UserDevice(userId, id, 2));
+            userDeviceMapper.bind(userId, id, 2);
         }
     }
 
@@ -455,7 +455,7 @@ public class DeviceService {
     }
 
     private String accessibleDeviceIdsSql(Long userId) {
-        return "SELECT device_id FROM user_device WHERE user_id = " + userId;
+        return "SELECT device_id FROM user_device WHERE user_id = " + userId + " AND deleted = 0";
     }
 
     private SysUser requireUser(Long id) {
@@ -482,11 +482,11 @@ public class DeviceService {
         if (ownerId == null) {
             return;
         }
-        // 新所有者若此前是“被授权查看”关系，先移除避免唯一键冲突
+        // 新所有者若此前是“被授权查看”关系，先逻辑删除，bind 会复用原记录恢复为所有者关系
         userDeviceMapper.delete(new LambdaQueryWrapper<UserDevice>()
                 .eq(UserDevice::getDeviceId, deviceId)
                 .eq(UserDevice::getUserId, ownerId));
-        userDeviceMapper.insert(new UserDevice(ownerId, deviceId, 1));
+        userDeviceMapper.bind(ownerId, deviceId, 1);
     }
 
     private Map<Long, String> loadGroupNames(Set<Long> groupIds) {

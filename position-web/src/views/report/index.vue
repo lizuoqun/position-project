@@ -39,8 +39,9 @@
             label="序号"
             width="70"
             align="center"
+            fixed="left"
           />
-          <el-table-column label="设备" min-width="150" show-overflow-tooltip>
+          <el-table-column label="设备" min-width="150" fixed="left" show-overflow-tooltip>
             <template #default="{ row }">
               <div class="leading-tight">
                 <div class="font-medium text-[#0f172a]">{{ row.deviceNo }}</div>
@@ -48,36 +49,37 @@
               </div>
             </template>
           </el-table-column>
-          <el-table-column label="经纬度" width="170" show-overflow-tooltip>
+          <el-table-column label="经纬度" width="200" align="center" show-overflow-tooltip>
             <template #default="{ row }">
-              <div class="leading-tight">
-                <div class="text-[#334155]">{{ Number(row.lng).toFixed(6) }}</div>
-                <div class="text-[#64748b]">{{ Number(row.lat).toFixed(6) }}</div>
-              </div>
+                {{ Number(row.lng).toFixed(6) }}，{{ Number(row.lat).toFixed(6) }}
             </template>
           </el-table-column>
-          <el-table-column label="速度 / 方向" width="120" align="center">
+          <el-table-column label="速度" width="110" align="right">
             <template #default="{ row }">
-              <div class="leading-tight">
-                <div class="text-[#334155]">
-                  {{ row.speed != null ? `${Number(row.speed).toFixed(1)} km/h` : '-' }}
-                </div>
-                <div class="text-xs text-[#94a3b8]">
-                  {{ row.direction != null ? `${row.direction}°` : '-' }}
-                </div>
-              </div>
+              <span class="text-[#334155] tabular-nums">
+                {{ row.speed != null ? `${Number(row.speed).toFixed(1)} km/h` : '-' }}
+              </span>
             </template>
           </el-table-column>
-          <el-table-column label="海拔 / 精度" width="130" align="center">
+          <el-table-column label="方向" width="90" align="center">
             <template #default="{ row }">
-              <div class="leading-tight">
-                <div class="text-[#334155]">
-                  {{ row.altitude != null ? `${Number(row.altitude).toFixed(1)} m` : '-' }}
-                </div>
-                <div class="text-xs text-[#94a3b8]">
-                  {{ row.accuracy != null ? `±${Number(row.accuracy).toFixed(1)} m` : '-' }}
-                </div>
-              </div>
+              <span class="text-[#334155] tabular-nums">
+                {{ row.direction != null ? `${row.direction}°` : '-' }}
+              </span>
+            </template>
+          </el-table-column>
+          <el-table-column label="海拔" width="110" align="right">
+            <template #default="{ row }">
+              <span class="text-[#334155] tabular-nums">
+                {{ row.altitude != null ? `${Number(row.altitude).toFixed(1)} m` : '-' }}
+              </span>
+            </template>
+          </el-table-column>
+          <el-table-column label="精度" width="110" align="right">
+            <template #default="{ row }">
+              <span class="text-[#334155] tabular-nums">
+                {{ row.accuracy != null ? `±${Number(row.accuracy).toFixed(1)} m` : '-' }}
+              </span>
             </template>
           </el-table-column>
           <el-table-column label="电量" width="80" align="center">

@@ -1,4 +1,6 @@
 import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
+import { authApi } from '@/api'
+import { useUserStore } from '@/stores/user'
 
 declare module 'vue-router' {
   interface RouteMeta {
@@ -111,6 +113,12 @@ const routes: RouteRecordRaw[] = [
         name: 'SysDict',
         component: () => import('@/views/system/dict/index.vue'),
         meta: { title: '字典管理', icon: 'Collection', adminOnly: true }
+      },
+      {
+        path: 'system/config',
+        name: 'SysConfig',
+        component: () => import('@/views/system/config/index.vue'),
+        meta: { title: '配置管理', icon: 'Operation', adminOnly: true }
       }
     ]
   },
@@ -125,25 +133,70 @@ const router = createRouter({
   routes
 })
 
-// 路由守卫：未登录跳转登录页；token 校验与 KICKED_OUT 处理由 axios 拦截器负责
-const readCachedAdmin = (): boolean => {
-  try {
-    const info = JSON.parse(localStorage.getItem('userInfo') || '{}')
-    return info.admin === true
-  } catch {
-    return false
+// 路由守卫：进入页面前校验会话；同一 token 仅校验一次，运行期失效由 axios 401 拦截器兜底
+let verifiedToken = ''
+let sessionCheckPromise: Promise<void> | null = null
+
+/** 校验当前令牌对应的会话并同步最新用户信息（并发导航共享同一请求） */
+const ensureSessionVerified = async (token: string) => {
+  if (token === verifiedToken) {
+    return
   }
+  const userStore = useUserStore()
+  if (!sessionCheckPromise) {
+    sessionCheckPromise = authApi
+      .sessionCheck()
+      .then(info => {
+        userStore.setUserInfo({
+          ...userStore.userInfo,
+          id: info.id,
+          username: info.username,
+          nickname: info.nickname,
+          avatar: info.avatar,
+          admin: info.admin === true,
+          permCodes: info.permCodes ?? []
+        })
+        verifiedToken = token
+      })
+      .finally(() => {
+        sessionCheckPromise = null
+      })
+  }
+  await sessionCheckPromise
 }
 
-router.beforeEach((to, _from, next) => {
+router.beforeEach(async (to, _from, next) => {
   const token = localStorage.getItem('token')
+  const userStore = useUserStore()
+
   if (!to.meta.public && !token) {
     next({ name: 'Login' })
-  } else if (to.name === 'Login' && token) {
-    // 已登录时访问登录页，直接进入主页面
+    return
+  }
+
+  if (token) {
+    try {
+      await ensureSessionVerified(token)
+    } catch (err) {
+      const code = (err as { code?: number } | undefined)?.code
+      if (code === 401 || code === 401001) {
+        // 令牌失效：拦截器已清理本地缓存并提示，这里同步清理 store 并回到登录页
+        verifiedToken = ''
+        userStore.logout()
+        next({ name: 'Login' })
+      } else {
+        // 网络异常或服务暂不可用：保留登录态放行，下次导航重试校验
+        next()
+      }
+      return
+    }
+  }
+
+  if (to.name === 'Login' && token) {
+    // 已登录且会话有效时访问登录页，直接进入主页面
     next({ name: 'Home' })
-  } else if (to.meta.adminOnly && !readCachedAdmin()) {
-    // 普通用户无权访问系统管理 / 系统日志页面
+  } else if (to.meta.adminOnly && !userStore.isAdmin) {
+    // 普通用户无权访问系统管理 / 系统日志页面（以校验后的实时权限为准）
     next({ name: 'Home' })
   } else {
     next()

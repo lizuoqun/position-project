@@ -20,6 +20,16 @@ export const useUserStore = defineStore('user', () => {
   /** 是否超级管理员（决定管理类菜单/页面是否可见） */
   const isAdmin = computed(() => userInfo.value.admin === true)
 
+  /** 当前用户权限标识集合（超级管理员为全部启用标识） */
+  const permCodes = computed<string[]>(() => userInfo.value.permCodes ?? [])
+
+  /** 是否拥有指定接口/按钮权限（超级管理员直接放行） */
+  const hasPerm = (code: string) => isAdmin.value || permCodes.value.includes(code)
+
+  /** 是否拥有任一权限标识（与后端 @RequirePerm 任一匹配语义一致） */
+  const hasAnyPerm = (codes: string[]) =>
+    isAdmin.value || codes.some(code => permCodes.value.includes(code))
+
   const setToken = (value: string) => {
     token.value = value
     localStorage.setItem(TOKEN_KEY, value)
@@ -37,5 +47,5 @@ export const useUserStore = defineStore('user', () => {
     localStorage.removeItem(USER_INFO_KEY)
   }
 
-  return { token, userInfo, isAdmin, setToken, setUserInfo, logout }
+  return { token, userInfo, isAdmin, permCodes, hasPerm, hasAnyPerm, setToken, setUserInfo, logout }
 })

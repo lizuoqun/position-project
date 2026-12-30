@@ -1,10 +1,10 @@
 package com.example.position.controller;
 
 import com.example.position.annotation.OperLog;
+import com.example.position.annotation.RequirePerm;
 import com.example.position.common.Result;
 import com.example.position.dto.PermissionSaveRequest;
 import com.example.position.entity.SysPermission;
-import com.example.position.security.DataScopeHelper;
 import com.example.position.service.PermissionService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -30,28 +30,27 @@ import java.util.List;
 public class PermissionController {
 
     private final PermissionService permissionService;
-    private final DataScopeHelper dataScopeHelper;
 
     /** 全部权限（含停用，前端自行组树） */
     @GetMapping
+    @RequirePerm("sys:permission")
     public Result<List<SysPermission>> listAll(HttpServletRequest httpRequest) {
-        dataScopeHelper.requireAdmin(httpRequest);
         return Result.ok(permissionService.listAll());
     }
 
     /** 权限详情 */
     @GetMapping("/{id}")
+    @RequirePerm("sys:permission")
     public Result<SysPermission> getPermission(@PathVariable Long id, HttpServletRequest httpRequest) {
-        dataScopeHelper.requireAdmin(httpRequest);
         return Result.ok(permissionService.getPermission(id));
     }
 
     /** 新增权限 */
     @PostMapping
     @OperLog(module = "权限管理", type = "新增", description = "新增权限")
+    @RequirePerm("sys:permission:add")
     public Result<Void> createPermission(@Valid @RequestBody PermissionSaveRequest body,
                                          HttpServletRequest httpRequest) {
-        dataScopeHelper.requireAdmin(httpRequest);
         body.setId(null);
         permissionService.savePermission(body);
         return Result.ok();
@@ -60,10 +59,10 @@ public class PermissionController {
     /** 修改权限 */
     @PutMapping("/{id}")
     @OperLog(module = "权限管理", type = "修改", description = "修改权限")
+    @RequirePerm("sys:permission:edit")
     public Result<Void> updatePermission(@PathVariable Long id,
                                          @Valid @RequestBody PermissionSaveRequest body,
                                          HttpServletRequest httpRequest) {
-        dataScopeHelper.requireAdmin(httpRequest);
         body.setId(id);
         permissionService.savePermission(body);
         return Result.ok();
@@ -72,8 +71,8 @@ public class PermissionController {
     /** 删除权限 */
     @DeleteMapping("/{id}")
     @OperLog(module = "权限管理", type = "删除", description = "删除权限")
+    @RequirePerm("sys:permission:del")
     public Result<Void> deletePermission(@PathVariable Long id, HttpServletRequest httpRequest) {
-        dataScopeHelper.requireAdmin(httpRequest);
         permissionService.deletePermission(id);
         return Result.ok();
     }
@@ -81,9 +80,9 @@ public class PermissionController {
     /** 启用 / 停用权限 */
     @PutMapping("/{id}/status")
     @OperLog(module = "权限管理", type = "修改", description = "修改权限状态")
+    @RequirePerm("sys:permission:edit")
     public Result<Void> changeStatus(@PathVariable Long id, @RequestParam Integer status,
                                      HttpServletRequest httpRequest) {
-        dataScopeHelper.requireAdmin(httpRequest);
         permissionService.changeStatus(id, status);
         return Result.ok();
     }

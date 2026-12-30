@@ -6,6 +6,8 @@ export interface UserInfo {
   avatar?: string
   /** 是否超级管理员（管理员可看全部数据，普通用户仅看本人数据） */
   admin?: boolean
+  /** 当前用户拥有的权限标识（接口级鉴权与按钮级控制；超级管理员为全部启用标识） */
+  permCodes?: string[]
 }
 
 /** 系统用户 */

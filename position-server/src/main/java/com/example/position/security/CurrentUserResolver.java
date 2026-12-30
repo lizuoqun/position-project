@@ -20,6 +20,9 @@ public class CurrentUserResolver {
 
     private static final String BEARER_PREFIX = "Bearer ";
 
+    /** 请求级缓存键：同一请求内多次解析复用已校验用户，避免重复查库与重复解析 JWT */
+    private static final String ATTR_CURRENT_USER = CurrentUserResolver.class.getName() + ".currentUser";
+
     private final JwtUtil jwtUtil;
     private final SysUserMapper userMapper;
 
@@ -27,6 +30,10 @@ public class CurrentUserResolver {
      * 解析并校验当前登录用户，未登录/令牌失效/被顶下线均抛出 401 业务异常
      */
     public SysUser requireCurrentUser(HttpServletRequest request) {
+        Object cached = request.getAttribute(ATTR_CURRENT_USER);
+        if (cached instanceof SysUser cachedUser) {
+            return cachedUser;
+        }
         String header = request.getHeader("Authorization");
         if (header == null || !header.startsWith(BEARER_PREFIX)) {
             throw new BusinessException(401, "未登录或登录已过期");
@@ -63,6 +70,7 @@ public class CurrentUserResolver {
         if (tokenVersion != dbVersion) {
             throw new BusinessException(401, "账号已在其他设备登录");
         }
+        request.setAttribute(ATTR_CURRENT_USER, user);
         return user;
     }
 }

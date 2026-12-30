@@ -111,7 +111,7 @@ public class DeviceReportService {
                 .le(query.getEndTime() != null, DeviceReport::getReportTime, query.getEndTime());
         if (scope != null && !scope.admin()) {
             wrapper.inSql(DeviceReport::getDeviceId,
-                    "SELECT device_id FROM user_device WHERE user_id = " + scope.userId());
+                    "SELECT device_id FROM user_device WHERE user_id = " + scope.userId() + " AND deleted = 0");
         }
         wrapper.orderByDesc(DeviceReport::getReportTime).orderByDesc(DeviceReport::getId);
 

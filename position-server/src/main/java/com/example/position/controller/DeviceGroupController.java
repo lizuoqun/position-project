@@ -1,6 +1,7 @@
 package com.example.position.controller;
 
 import com.example.position.annotation.OperLog;
+import com.example.position.annotation.RequirePerm;
 import com.example.position.common.Result;
 import com.example.position.dto.DeviceGroupSaveRequest;
 import com.example.position.security.DataScopeHelper;
@@ -33,6 +34,7 @@ public class DeviceGroupController {
 
     /** 可见分组（扁平列表，前端组树；普通用户仅本人相关分组） */
     @GetMapping
+    @RequirePerm("device-group:list")
     public Result<List<DeviceGroupVO>> listAll(HttpServletRequest request) {
         return Result.ok(deviceGroupService.listAll(dataScopeHelper.requireScope(request)));
     }
@@ -40,6 +42,7 @@ public class DeviceGroupController {
     /** 新增分组 */
     @PostMapping
     @OperLog(module = "设备分组", type = "新增", description = "新增设备分组")
+    @RequirePerm("device-group:add")
     public Result<Void> createGroup(@Valid @RequestBody DeviceGroupSaveRequest request,
                                     HttpServletRequest httpRequest) {
         request.setId(null);
@@ -50,6 +53,7 @@ public class DeviceGroupController {
     /** 修改分组 */
     @PutMapping("/{id}")
     @OperLog(module = "设备分组", type = "修改", description = "修改设备分组")
+    @RequirePerm("device-group:edit")
     public Result<Void> updateGroup(@PathVariable Long id, @Valid @RequestBody DeviceGroupSaveRequest request,
                                     HttpServletRequest httpRequest) {
         request.setId(id);
@@ -60,6 +64,7 @@ public class DeviceGroupController {
     /** 删除分组 */
     @DeleteMapping("/{id}")
     @OperLog(module = "设备分组", type = "删除", description = "删除设备分组")
+    @RequirePerm("device-group:del")
     public Result<Void> deleteGroup(@PathVariable Long id, HttpServletRequest request) {
         deviceGroupService.deleteGroup(id, dataScopeHelper.requireScope(request));
         return Result.ok();

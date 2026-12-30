@@ -44,7 +44,8 @@ public class DeviceGroupService {
             wrapper.and(w -> w.eq(DeviceGroup::getOwnerId, userId)
                     .or().inSql(DeviceGroup::getId,
                             "SELECT DISTINCT d.group_id FROM device d INNER JOIN user_device ud ON ud.device_id = d.id"
-                                    + " WHERE ud.user_id = " + userId + " AND d.group_id IS NOT NULL AND d.deleted = 0"));
+                                    + " WHERE ud.user_id = " + userId
+                                    + " AND ud.deleted = 0 AND d.group_id IS NOT NULL AND d.deleted = 0"));
         }
         List<DeviceGroup> groups = groupMapper.selectList(wrapper);
 
@@ -60,7 +61,7 @@ public class DeviceGroupService {
                 .isNotNull(Device::getGroupId);
         if (scope != null && !scope.admin()) {
             deviceCountWrapper.inSql(Device::getId,
-                    "SELECT device_id FROM user_device WHERE user_id = " + scope.userId());
+                    "SELECT device_id FROM user_device WHERE user_id = " + scope.userId() + " AND deleted = 0");
         }
         Map<Long, Long> countMap = deviceMapper.selectList(deviceCountWrapper)
                 .stream()

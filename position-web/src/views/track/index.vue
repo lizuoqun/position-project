@@ -24,46 +24,42 @@
     </aside>
 
     <!-- 右上角图例与工具 -->
-    <div class="pointer-events-none absolute right-4 top-4 z-[1000] flex flex-col items-end gap-2">
-      <div
-        class="pointer-events-auto flex items-center gap-2 rounded-xl border border-white/80 bg-white/95 px-3 py-2 shadow-[0_4px_20px_rgba(15,46,80,0.12)] backdrop-blur"
-      >
-        <span class="flex items-center gap-1.5 text-xs text-[#64748b]">
-          <span class="inline-block h-2.5 w-2.5 rounded-full bg-[#67c23a]"></span>
-          起点
-        </span>
-        <span class="h-3 w-px bg-[#e2e8f0]"></span>
-        <span class="flex items-center gap-1.5 text-xs text-[#64748b]">
-          <span class="inline-block h-2.5 w-2.5 rounded-full bg-[#f56c6c]"></span>
-          终点
-        </span>
-        <span class="h-3 w-px bg-[#e2e8f0]"></span>
-        <span class="flex items-center gap-1.5 text-xs text-[#64748b]">
-          <span class="inline-block h-0.5 w-4 rounded bg-[#409EFF]"></span>
-          轨迹
-        </span>
-        <el-tooltip content="缩放至完整轨迹" placement="bottom">
-          <el-button
-            class="ml-1!"
-            size="small"
-            :icon="Aim"
-            :disabled="!points.length"
-            @click="fitTrack"
-          />
-        </el-tooltip>
-      </div>
+    <TrackMapToolbar :can-fit="points.length > 0" @fit="fitTrack" />
+
+    <!-- 底部回放控制条（大屏时避开左侧面板，右侧留出缩放控件） -->
+    <div
+      v-if="canPlayback"
+      class="absolute bottom-4 left-[412px] right-16 z-[1000] max-[999px]:left-4"
+    >
+      <TrackPlaybackBar
+        class="mx-auto max-w-[760px]"
+        :progress="progressPercent"
+        :playing="playing"
+        :finished="finished"
+        :speed-rate="speedRate"
+        :speed-options="PLAY_SPEED_RATES"
+        :current-time="currentTime"
+        :current-index="currentIndex"
+        :total="points.length"
+        @toggle="togglePlay"
+        @seek="seekTo"
+        @speed-change="changeSpeedRate"
+      />
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
 import { ElMessage } from 'element-plus'
-import { Aim } from '@element-plus/icons-vue'
 import L from 'leaflet'
 import type { LayerGroup, Map as LeafletMap } from 'leaflet'
 import { createMap } from '@/utils/leafletTdt'
+import { createTrackPlayer } from '@/utils/trackPlayer'
+import type { TrackPlayerInstance } from '@/utils/trackPlayer'
 import { deviceApi } from '@/api'
 import type { DeviceTrackPoint } from '@/types'
+import TrackMapToolbar from './components/TrackMapToolbar.vue'
+import TrackPlaybackBar from './components/TrackPlaybackBar.vue'
 import TrackPointList from './components/TrackPointList.vue'
 import TrackQueryForm from './components/TrackQueryForm.vue'
 
@@ -96,6 +92,14 @@ const activeIcon = L.divIcon({
   iconSize: [14, 14],
   iconAnchor: [7, 7],
   popupAnchor: [0, -10]
+})
+
+// 回放过程中沿轨迹移动的设备点
+const playbackIcon = L.divIcon({
+  className: '',
+  html: '<div class="track-playback-marker"><span class="track-playback-marker__ring"></span><span class="track-playback-marker__dot"></span></div>',
+  iconSize: [24, 24],
+  iconAnchor: [12, 12]
 })
 
 const esc = (value: unknown) =>
@@ -133,6 +137,20 @@ const activeIndex = ref<number | null>(null)
 const pointListRef = ref<InstanceType<typeof TrackPointList> | null>(null)
 const showPointList = computed(() => queried.value && points.value.length > 0)
 
+// ---------- 回放状态（TrackPlayer 实例不参与响应式代理） ----------
+/** 1.0x 对应的回放速度（km/h），插件按距离/速度推算播放时长 */
+const BASE_SPEED = 300
+const PLAY_SPEED_RATES = [0.5, 1, 1.5, 2, 3]
+const player = shallowRef<TrackPlayerInstance | null>(null)
+const playing = ref(false)
+const finished = ref(false)
+const speedRate = ref(1)
+const speed = computed(() => BASE_SPEED * speedRate.value)
+const progressPercent = ref(0)
+const currentIndex = ref(0)
+const canPlayback = computed(() => queried.value && points.value.length >= 2)
+const currentTime = computed(() => points.value[currentIndex.value]?.ts ?? '-')
+
 const removeActiveMarker = () => {
   activeMarker?.remove()
   activeMarker = null
@@ -165,9 +183,77 @@ const selectPointFromMap = (originIndex: number) => {
   pointListRef.value?.scrollToPoint(originIndex)
 }
 
+// ---------- 回放控制 ----------
+const disposePlayer = () => {
+  if (player.value) {
+    player.value.remove()
+    player.value = null
+  }
+  playing.value = false
+  finished.value = false
+  progressPercent.value = 0
+  currentIndex.value = 0
+}
+
+const createPlayer = (latlngs: L.LatLngTuple[]) => {
+  if (!map) return
+  const instance = createTrackPlayer(latlngs, {
+    speed: speed.value,
+    weight: 5,
+    markerIcon: playbackIcon,
+    markerRotation: false,
+    panTo: false,
+    passedLineColor: '#2563eb',
+    notPassedLineColor: '#93c5fd'
+  })
+  instance.addTo(map)
+  instance.on('start', () => {
+    playing.value = true
+    finished.value = false
+  })
+  instance.on('pause', () => {
+    playing.value = false
+  })
+  instance.on('finished', () => {
+    playing.value = false
+    finished.value = true
+    progressPercent.value = 100
+  })
+  instance.on('progress', (progress, _latlng, trackIndex) => {
+    progressPercent.value = Math.round(progress * 1000) / 10
+    currentIndex.value = trackIndex
+    activeIndex.value = trackIndex
+  })
+  instance.notPassedLine?.bindTooltip(`轨迹 · ${latlngs.length} 个点`, { sticky: true })
+  player.value = instance
+}
+
+const togglePlay = () => {
+  const instance = player.value
+  if (!instance) return
+  if (playing.value) instance.pause()
+  else instance.start()
+}
+
+const seekTo = (progress: number) => {
+  const instance = player.value
+  if (!instance) return
+  progressPercent.value = progress
+  if (progress < 100) finished.value = false
+  instance.setProgress(progress / 100)
+  // setProgress 在播放结束状态下会自动续播，这里保持「暂停时拖动仍是暂停」的语义
+  if (!playing.value) instance.pause()
+}
+
+const changeSpeedRate = (rate: number) => {
+  speedRate.value = rate
+  player.value?.setSpeed(BASE_SPEED * rate)
+}
+
 // ---------- 地图绘制 ----------
 const clearTrack = () => {
   removeActiveMarker()
+  disposePlayer()
   trackLayer?.clearLayers()
 }
 
@@ -195,12 +281,8 @@ const renderTrack = () => {
   const latlngs = list.map(p => [Number(p.lat), Number(p.lng)] as L.LatLngTuple)
 
   if (latlngs.length >= 2) {
-    // 白色描边 + 蓝色主线，提升在卫星/矢量底图上的辨识度
-    L.polyline(latlngs, { color: '#ffffff', weight: 8, opacity: 0.9 }).addTo(trackLayer)
-    const line = L.polyline(latlngs, { color: '#409EFF', weight: 4, opacity: 0.95 }).addTo(
-      trackLayer
-    )
-    line.bindTooltip(`轨迹 · ${list.length} 个点`, { sticky: true })
+    // 轨迹线与回放点交给 TrackPlayer 绘制：已走过 / 未走过双色区分，并支持进度回放
+    createPlayer(latlngs)
   }
 
   const first = list[0]
@@ -267,3 +349,40 @@ onUnmounted(() => {
   map = null
 })
 </script>
+
+<style>
+/* 回放移动点（由 divIcon 注入到地图容器内，需用非 scoped 样式） */
+.track-playback-marker {
+  position: relative;
+  width: 24px;
+  height: 24px;
+}
+
+.track-playback-marker__ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: rgba(37, 99, 235, 0.35);
+  animation: track-playback-pulse 1.6s ease-out infinite;
+}
+
+.track-playback-marker__dot {
+  position: absolute;
+  inset: 6px;
+  border-radius: 50%;
+  background: #2563eb;
+  border: 2px solid #fff;
+  box-shadow: 0 2px 6px rgba(37, 99, 235, 0.45);
+}
+
+@keyframes track-playback-pulse {
+  0% {
+    transform: scale(0.6);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(1.8);
+    opacity: 0;
+  }
+}
+</style>

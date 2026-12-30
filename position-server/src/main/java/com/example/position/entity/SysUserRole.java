@@ -2,6 +2,7 @@ package com.example.position.entity;
 
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableId;
+import com.baomidou.mybatisplus.annotation.TableLogic;
 import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -22,6 +23,9 @@ public class SysUserRole {
     private Long userId;
 
     private Long roleId;
+
+    @TableLogic
+    private Integer deleted;
 
     public SysUserRole(Long userId, Long roleId) {
         this.userId = userId;

@@ -81,12 +81,10 @@ public class RoleService {
         String roleCode = req.getRoleCode().trim().toUpperCase();
         String roleName = req.getRoleName().trim();
 
-        // 唯一性校验
-        Long count = roleMapper.selectCount(new LambdaQueryWrapper<SysRole>()
-                .eq(SysRole::getRoleCode, roleCode)
-                .ne(req.getId() != null, SysRole::getId, req.getId()));
-        if (count != null && count > 0) {
-            throw new BusinessException("角色标识已存在：" + roleCode);
+        // 唯一性校验（含已逻辑删除记录，唯一索引不区分 deleted）
+        long excludeId = req.getId() == null ? 0L : req.getId();
+        if (roleMapper.countRoleCodeIncludeDeleted(roleCode, excludeId) > 0) {
+            throw new BusinessException("角色标识已存在（含已删除角色）：" + roleCode);
         }
 
         if (req.getId() == null) {
@@ -178,7 +176,7 @@ public class RoleService {
                 .eq(SysUserRole::getRoleId, roleId));
         Set<Long> distinct = new HashSet<>(req.getIds() == null ? List.of() : req.getIds());
         for (Long userId : distinct) {
-            userRoleMapper.insert(new SysUserRole(userId, roleId));
+            userRoleMapper.bind(userId, roleId);
         }
     }
 
@@ -189,7 +187,7 @@ public class RoleService {
     private void insertBatchPermissions(Long roleId, List<Long> ids) {
         Set<Long> distinct = new HashSet<>(ids == null ? List.of() : ids);
         for (Long permissionId : distinct) {
-            rolePermissionMapper.insert(new SysRolePermission(roleId, permissionId));
+            rolePermissionMapper.bind(roleId, permissionId);
         }
     }
 

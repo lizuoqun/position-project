@@ -69,11 +69,9 @@ public class DictService {
         String dictName = req.getDictName().trim();
         int status = req.getStatus() == null ? 1 : req.getStatus();
 
-        Long duplicated = dictTypeMapper.selectCount(new LambdaQueryWrapper<SysDictType>()
-                .eq(SysDictType::getDictType, dictType)
-                .ne(req.getId() != null, SysDictType::getId, req.getId()));
-        if (duplicated != null && duplicated > 0) {
-            throw new BusinessException("字典类型标识已存在：" + dictType);
+        long excludeId = req.getId() == null ? 0L : req.getId();
+        if (dictTypeMapper.countDictTypeIncludeDeleted(dictType, excludeId) > 0) {
+            throw new BusinessException("字典类型标识已存在（含已删除字典类型）：" + dictType);
         }
 
         if (req.getId() == null) {
@@ -166,12 +164,9 @@ public class DictService {
             throw new BusinessException("字典类型不存在：" + dictType);
         }
 
-        Long duplicated = dictDataMapper.selectCount(new LambdaQueryWrapper<SysDictData>()
-                .eq(SysDictData::getDictType, dictType)
-                .eq(SysDictData::getDictValue, dictValue)
-                .ne(req.getId() != null, SysDictData::getId, req.getId()));
-        if (duplicated != null && duplicated > 0) {
-            throw new BusinessException("该字典下已存在字典值：" + dictValue);
+        long excludeId = req.getId() == null ? 0L : req.getId();
+        if (dictDataMapper.countTypeValueIncludeDeleted(dictType, dictValue, excludeId) > 0) {
+            throw new BusinessException("该字典下已存在字典值（含已删除字典项）：" + dictValue);
         }
 
         SysDictData entity = new SysDictData();

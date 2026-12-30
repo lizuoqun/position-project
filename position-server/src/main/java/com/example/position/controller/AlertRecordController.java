@@ -1,6 +1,7 @@
 package com.example.position.controller;
 
 import com.example.position.annotation.OperLog;
+import com.example.position.annotation.RequirePerm;
 import com.example.position.common.PageResult;
 import com.example.position.common.Result;
 import com.example.position.dto.AlertHandleRequest;
@@ -35,12 +36,14 @@ public class AlertRecordController {
 
     /** 分页查询告警记录（普通用户仅本人告警） */
     @GetMapping
+    @RequirePerm("alert:list")
     public Result<PageResult<AlertRecordVO>> pageRecords(AlertRecordQuery query, HttpServletRequest request) {
         return Result.ok(recordService.pageRecords(query, dataScopeHelper.requireScope(request)));
     }
 
     /** 告警记录详情 */
     @GetMapping("/{id}")
+    @RequirePerm("alert:list")
     public Result<AlertRecordVO> getRecord(@PathVariable Long id, HttpServletRequest request) {
         return Result.ok(recordService.getRecord(id, dataScopeHelper.requireScope(request)));
     }
@@ -48,6 +51,7 @@ public class AlertRecordController {
     /** 批量处理 / 忽略告警（记录当前处理人） */
     @PostMapping("/handle")
     @OperLog(module = "预警管理", type = "处理", description = "处理告警记录")
+    @RequirePerm("alert:handle")
     public Result<Integer> handleRecords(HttpServletRequest request,
                                          @Valid @RequestBody AlertHandleRequest body) {
         SysUser current = currentUserResolver.requireCurrentUser(request);
@@ -57,6 +61,7 @@ public class AlertRecordController {
     /** 删除告警记录 */
     @DeleteMapping("/{id}")
     @OperLog(module = "预警管理", type = "删除", description = "删除告警记录")
+    @RequirePerm("alert:del")
     public Result<Void> deleteRecord(@PathVariable Long id, HttpServletRequest request) {
         recordService.deleteRecord(id, dataScopeHelper.requireScope(request));
         return Result.ok();

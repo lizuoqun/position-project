@@ -16,32 +16,12 @@
 <script setup lang="ts">
 import AppHeader from './components/AppHeader.vue'
 import AppSidebar from './components/AppSidebar.vue'
-import { userApi } from '@/api'
-import { useUserStore } from '@/stores/user'
 
 const SIDEBAR_KEY = 'sidebar-collapsed'
 
 const route = useRoute()
-const userStore = useUserStore()
 const collapsed = ref(localStorage.getItem(SIDEBAR_KEY) === '1')
 const isFullBleed = computed(() => Boolean(route.meta.fullBleed))
-
-// 进入布局时刷新当前用户资料与角色标识（避免本地缓存缺少 admin 字段导致菜单/守卫误判）
-onMounted(async () => {
-  try {
-    const data = await userApi.getProfile()
-    userStore.setUserInfo({
-      ...userStore.userInfo,
-      id: data.id,
-      username: data.username,
-      nickname: data.nickname,
-      avatar: data.avatar,
-      admin: data.admin === true
-    })
-  } catch {
-    // 401 由请求拦截器统一跳转登录
-  }
-})
 
 const toggleCollapse = () => {
   collapsed.value = !collapsed.value

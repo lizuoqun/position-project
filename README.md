@@ -10,7 +10,10 @@ position-project/
 ├── 设备位置监控平台-项目规划方案.md   # 规划方案（v0.2 决策版）
 ├── sql/                              # 建库建表脚本
 │   ├── 01_mysql_business.sql         # MySQL 业务库
-│   └── 02_tdengine_track.sql         # TDengine 时序库
+│   ├── 02_tdengine_track.sql         # TDengine 时序库
+│   ├── 03_mysql_logical_delete.sql   # 旧库逻辑删除补列迁移脚本
+│   ├── 04_mysql_sys_config.sql       # 旧库系统参数配置表补齐脚本（sys_config + 内置配置）
+│   └── 05_mysql_rbac_perm.sql        # 旧库 RBAC 权限标识与角色授权迁移脚本（permCode）
 ├── deploy/                           # 部署与接入配置
 │   ├── docker-compose.yml            # 基础设施一键部署
 │   └── application.yml               # Spring Boot 配置样例
@@ -37,16 +40,19 @@ position-project/
 
 **后端（`position-server`）**
 
-- 认证：`GET /api/auth/captcha`（登录图形验证码：4 位字母数字图片，答案存 Redis 5 分钟、一次性校验、同 IP 获取限流，`captcha.enabled` 可关闭）、`POST /api/auth/login`（账号密码 + 图形验证码登录、JWT 签发、登录日志记录、客户端 IP 解析）、`POST /api/auth/register`（自助注册，无需验证码）、`POST /api/auth/logout`（递增会话版本使令牌立即失效并记录登出日志）
+- 认证：`GET /api/auth/captcha`（登录图形验证码：4 位字母数字图片，答案存 Redis 5 分钟、一次性校验、同 IP 获取限流，`captcha.enabled` 可关闭）、`POST /api/auth/login`（账号密码 + 图形验证码登录、JWT 签发、登录日志记录、客户端 IP 解析；返回 `admin` 与 `permCodes`）、`POST /api/auth/register`（自助注册，无需验证码）、`POST /api/auth/logout`（递增会话版本使令牌立即失效并记录登出日志）、`GET /api/auth/session-check`（会话校验：校验令牌签名/过期/账号状态/会话版本，返回实时用户信息、管理员标识与最新权限标识 `permCodes`；不写操作/登录日志、不改会话版本）
+- 接口级鉴权（RBAC / permCode）：`@RequirePerm` 注解标注 79 个接口所需权限标识，全局拦截器 `PermInterceptor`（`WebMvcConfig` 注册 `/**`）统一校验——白名单（`/auth/**`、`/health`、接口文档、GET 文件读取）放行，其余接口默认必须登录，标注 `@RequirePerm` 的接口校验用户通过启用角色获得的启用权限标识（任一匹配即通过），超级管理员自动放行，缺少权限返回 403；角色/权限变更实时生效（权限不放进 JWT，请求内缓存）；已移除 Controller 手工 `requireAdmin` 判断。权限种子含 55 条目录/菜单/按钮（51 个 permCode），`SUPER_ADMIN` 拥有全部权限，`USER` 默认拥有 27 个业务权限；旧库执行 `sql/05_mysql_rbac_perm.sql` 补齐
 - 健康检查：`GET /api/health`
+- 首页统计：`GET /api/home/stats`（设备总数、在线设备、今日上报、待处理告警；管理员统计全量，普通用户仅统计本人绑定设备与本人告警）
 - 基础设施：统一返回 `Result`、业务异常 `BusinessException`、全局异常处理 `GlobalExceptionHandler`
 - 操作日志：`@OperLog` 注解 + `OperLogAspect` AOP 切面，43 处 Controller 写操作自动记录到 `sys_oper_log`（敏感参数脱敏、记录耗时与成功/失败异常信息）
-- 数据层：`sys_user` / `device` / `sys_login_log` / `sys_oper_log` 实体与 Mapper、JWT 工具类 `JwtUtil`
+- 系统参数配置：`sys_config` 表（配置键/配置值/值类型/分组/内置标识/状态）支持动态调整刷新间隔、登录失败锁定次数等内部参数；`GET/POST/PUT/DELETE /api/config` 管理端增删改查（仅超管，写操作记录操作日志），`GET /api/config/value/{configKey}` 登录用户按配置键读取启用值；内置配置键不可改、不可删，用户新增配置删除为逻辑删除；`ConfigService.getString/getInt/getBoolean` 供业务代码按配置键读取（本地缓存，写入即失效）；前端「系统管理 → 配置管理」页面
+- 数据层：全库 18 张 MySQL 业务表统一使用 `deleted` 字段（0 正常 / 1 已删除）做逻辑删除，实体均标注 `@TableLogic`；关联表（`user_device`、`sys_user_role`、`sys_role_permission`）解绑为逻辑删除、重新绑定通过 `ON DUPLICATE KEY` 复用原记录；唯一索引字段（账号、手机号、设备编号、角色标识、字典类型/值、配置键）查重包含已删除记录；原生子查询统一补充 `deleted = 0`；旧库可执行 `sql/03_mysql_logical_delete.sql` 补列、`sql/04_mysql_sys_config.sql` 补配置表
 
 **前端（`position-web`）**
 
 - 路由与页面骨架：登录、首页、实时监控、轨迹回放、设备管理、数据大屏
-- 基础设施：路由守卫（未登录跳转）、Axios 请求封装、Pinia 用户状态
+- 基础设施：路由守卫（未登录跳转、会话校验）、Axios 请求封装（401 统一清理登录态）、Pinia 用户状态（保存 `admin` 与 `permCodes`，提供 `hasPerm`/`hasAnyPerm` 供按钮级控制）
 - 静态资源：`SvgIcon` 图标组件（SVG 按需加载）
 - 说明：页面多为骨架/占位实现，数据交互与安全拦截将随后端模块推进逐步接入。
 

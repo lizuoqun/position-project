@@ -104,6 +104,7 @@ public class AuthService {
                 .nickname(user.getNickname())
                 .avatar(user.getAvatar())
                 .admin(dataScopeHelper.isSuperAdmin(user.getId()))
+                .permCodes(dataScopeHelper.listPermCodes(user.getId()))
                 .build();
     }
 
@@ -174,12 +175,12 @@ public class AuthService {
         if (BUILTIN_ADMIN.equalsIgnoreCase(username)) {
             throw new BusinessException("该账号不允许注册");
         }
-        if (userMapper.countUsernameIncludeDeleted(username) > 0) {
+        if (userMapper.countUsernameIncludeDeleted(username, 0L) > 0) {
             throw new BusinessException("账号已被注册：" + username);
         }
 
         String phone = trimToNull(request.getPhone());
-        if (phone != null && userMapper.countPhoneIncludeDeleted(phone) > 0) {
+        if (phone != null && userMapper.countPhoneIncludeDeleted(phone, 0L) > 0) {
             throw new BusinessException("手机号已被注册：" + phone);
         }
 

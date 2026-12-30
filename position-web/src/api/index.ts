@@ -39,6 +39,7 @@ import type {
   AlertHandleData,
   RegisterForm,
   CaptchaResponse,
+  SessionInfo,
   LoginForm,
   LoginResponse,
   DeviceReport,
@@ -46,10 +47,21 @@ import type {
   DeviceReportSubmitData,
   DeviceTrackPoint,
   TrackQuery,
-  UploadedFile
+  UploadedFile,
+  HomeStats,
+  SysConfig,
+  ConfigQuery,
+  ConfigSaveData,
+  ConfigValueVO
 } from '@/types'
 
 export type * from '@/types'
+
+/** 首页 */
+export const homeApi = {
+  /** 首页统计概览（设备总数、在线设备、今日上报、待处理告警） */
+  stats: () => request.get('/home/stats') as unknown as Promise<HomeStats>
+}
 
 /** 认证 */
 export const authApi = {
@@ -60,7 +72,8 @@ export const authApi = {
     request.post('/auth/login', data) as unknown as Promise<LoginResponse>,
   register: (data: RegisterForm) => request.post('/auth/register', data),
   logout: () => request.post('/auth/logout'),
-  sessionCheck: () => request.get('/auth/session-check')
+  /** 会话校验（返回实时用户信息与管理员标识） */
+  sessionCheck: () => request.get('/auth/session-check') as unknown as Promise<SessionInfo>
 }
 
 /** 设备位置模拟上报 */
@@ -145,6 +158,26 @@ export const dictApi = {
   updateData: (id: number, data: DictDataSaveData) => request.put(`/dict/data/${id}`, data),
   /** 删除字典项 */
   deleteData: (id: number) => request.delete(`/dict/data/${id}`)
+}
+
+/** 系统参数配置 */
+export const configApi = {
+  /** 分页查询系统配置 */
+  page: (params: ConfigQuery) =>
+    request.get('/config', { params }) as unknown as Promise<PageResult<SysConfig>>,
+  /** 配置项详情 */
+  detail: (id: number) => request.get(`/config/${id}`) as unknown as Promise<SysConfig>,
+  /** 新增配置项 */
+  create: (data: ConfigSaveData) => request.post('/config', data),
+  /** 修改配置项 */
+  update: (id: number, data: ConfigSaveData) => request.put(`/config/${id}`, data),
+  /** 删除配置项 */
+  remove: (id: number) => request.delete(`/config/${id}`),
+  /** 按配置键读取启用的配置值（登录用户即可） */
+  getValue: (configKey: string) =>
+    request.get(
+      `/config/value/${encodeURIComponent(configKey)}`
+    ) as unknown as Promise<ConfigValueVO>
 }
 
 /** 用户管理 */

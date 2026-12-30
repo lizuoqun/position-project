@@ -4,7 +4,7 @@
       <div class="flex min-w-0 items-center gap-1.5">
         <span class="h-3.5 w-1 shrink-0 rounded-full bg-[#409EFF]"></span>
         <span class="truncate text-[13px] font-semibold text-[#1e293b]">轨迹点明细</span>
-        <span class="shrink-0 text-[11px] text-[#94a3b8]">共 {{ points.length }} 个</span>
+        <span class="shrink-0 text-[12px] text-[#94a3b8]">共 {{ points.length }} 个</span>
       </div>
       <el-button link type="primary" size="small" class="shrink-0!" @click="toggleSort">
         {{ sortOrder === 'asc' ? '时间正序' : '时间倒序' }}
@@ -51,11 +51,11 @@
               <span class="truncate text-[12px] font-medium tabular-nums text-[#1e293b]">
                 {{ item.point.ts }}
               </span>
-              <span class="ml-auto shrink-0 text-[11px] tabular-nums text-[#475569]">
+              <span class="ml-auto shrink-0 text-[12px] tabular-nums text-[#475569]">
                 {{ formatSpeed(item.point.speed) }}
               </span>
             </div>
-            <div class="truncate pl-[28px] text-[11px] tabular-nums text-[#64748b]">
+            <div class="truncate pl-[28px] text-[12px] tabular-nums text-[#64748b]">
               {{ Number(item.point.lng).toFixed(6) }},
               {{ Number(item.point.lat).toFixed(6) }}
             </div>

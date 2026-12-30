@@ -79,11 +79,14 @@
             end-placeholder="结束时间"
             value-format="YYYY-MM-DD HH:mm:ss"
             :shortcuts="shortcuts"
+            :disabled-date="disabledDate"
             unlink-panels
             class="w-full!"
+            @calendar-change="handleCalendarChange"
+            @visible-change="handleVisibleChange"
           />
           <div class="mt-1.5 text-xs text-[#94a3b8]">
-            可选快捷范围：最近三天 / 最近一周 / 最近一个月（最长支持 31 天）
+            可选范围：最长支持 31 天
           </div>
         </el-form-item>
       </el-form>
@@ -124,7 +127,7 @@
         </div>
         <div
           v-if="points.length"
-          class="mt-3 border-t border-[#e6f0ff] pt-2.5 text-xs leading-5 text-[#64748b]"
+          class="mt-3 border-t border-[#e6f0ff] pt-2.5 text-xs leading-5 text-[#64748b] flex justify-between"
         >
           <div>开始：{{ points[0].ts }}</div>
           <div>结束：{{ points[points.length - 1].ts }}</div>
@@ -177,6 +180,8 @@ const STATUS_META: Record<
 
 const statusMeta = (status?: number) => STATUS_META[status ?? 0] ?? STATUS_META[0]
 const DATE_FMT = 'YYYY-MM-DD HH:mm:ss'
+/** 时间段最大跨度（天） */
+const MAX_RANGE_DAYS = 31
 const userStore = useUserStore()
 
 // ---------- 默认查询最近三天，打开页面即可直接选择设备查询 ----------
@@ -184,6 +189,25 @@ const dateRange = ref<[string, string] | null>([
   dayjs().subtract(3, 'day').format(DATE_FMT),
   dayjs().format(DATE_FMT)
 ])
+
+// 选择区间过程中已点下的那一端（用于限制另一端最多 31 天）
+const pickingRange = ref<[Date, Date | null] | null>(null)
+
+const handleCalendarChange = (value: [Date, Date | null]) => {
+  pickingRange.value = value
+}
+
+const handleVisibleChange = (visible: boolean) => {
+  if (!visible) pickingRange.value = null
+}
+
+const disabledDate = (date: Date) => {
+  const range = pickingRange.value
+  if (!range) return false
+  const [start, end] = range
+  if (!end) return dayjs(date).isAfter(dayjs(start).add(MAX_RANGE_DAYS, 'day'), 'day')
+  return dayjs(date).isBefore(dayjs(end).subtract(MAX_RANGE_DAYS, 'day'), 'day')
+}
 
 const shortcuts = [
   {
@@ -301,6 +325,10 @@ const queryTrack = () => {
   const [startTime, endTime] = dateRange.value
   if (!dayjs(endTime).isAfter(dayjs(startTime))) {
     ElMessage.warning('结束时间必须晚于开始时间')
+    return
+  }
+  if (dayjs(endTime).isAfter(dayjs(startTime).add(MAX_RANGE_DAYS, 'day'))) {
+    ElMessage.warning(`回放时间段最长支持 ${MAX_RANGE_DAYS} 天`)
     return
   }
   emit('query', { deviceId: deviceId.value, startTime, endTime })

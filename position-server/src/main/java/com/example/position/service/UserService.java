@@ -10,7 +10,11 @@ import com.example.position.dto.ProfileUpdateRequest;
 import com.example.position.dto.UserQuery;
 import com.example.position.dto.UserSaveRequest;
 import com.example.position.entity.SysUser;
+import com.example.position.entity.SysUserRole;
+import com.example.position.entity.UserDevice;
 import com.example.position.mapper.SysUserMapper;
+import com.example.position.mapper.SysUserRoleMapper;
+import com.example.position.mapper.UserDeviceMapper;
 import com.example.position.security.DataScopeHelper;
 import com.example.position.vo.UserVO;
 import lombok.RequiredArgsConstructor;
@@ -28,6 +32,8 @@ import java.util.List;
 public class UserService {
 
     private final SysUserMapper userMapper;
+    private final SysUserRoleMapper userRoleMapper;
+    private final UserDeviceMapper userDeviceMapper;
     private final DataScopeHelper dataScopeHelper;
     private final FileService fileService;
 
@@ -103,12 +109,18 @@ public class UserService {
         }
     }
 
-    /** 删除用户（逻辑删除）；内置管理员禁止删除 */
+    /** 删除用户（逻辑删除），同步逻辑删除其角色/设备绑定；内置管理员禁止删除 */
+    @Transactional(rollbackFor = Exception.class)
     public void deleteUser(Long id) {
         SysUser user = requireUser(id);
         if (BUILTIN_ADMIN.equals(user.getUsername())) {
             throw new BusinessException("内置管理员账号不允许删除");
         }
+        // 同步逻辑删除该用户的角色/设备绑定，避免残留关联
+        userRoleMapper.delete(new LambdaQueryWrapper<SysUserRole>()
+                .eq(SysUserRole::getUserId, id));
+        userDeviceMapper.delete(new LambdaQueryWrapper<UserDevice>()
+                .eq(UserDevice::getUserId, id));
         userMapper.deleteById(id);
         fileService.cleanupAvatarIfUnused(user.getAvatar());
     }
@@ -174,20 +186,16 @@ public class UserService {
     }
 
     private void checkUsernameUnique(String username, Long excludeId) {
-        Long count = userMapper.selectCount(new LambdaQueryWrapper<SysUser>()
-                .eq(SysUser::getUsername, username)
-                .ne(excludeId != null, SysUser::getId, excludeId));
-        if (count != null && count > 0) {
-            throw new BusinessException("登录账号已存在：" + username);
+        long excluded = excludeId == null ? 0L : excludeId;
+        if (userMapper.countUsernameIncludeDeleted(username, excluded) > 0) {
+            throw new BusinessException("登录账号已存在（含已删除用户）：" + username);
         }
     }
 
     private void checkPhoneUnique(String phone, Long excludeId) {
-        Long count = userMapper.selectCount(new LambdaQueryWrapper<SysUser>()
-                .eq(SysUser::getPhone, phone)
-                .ne(excludeId != null, SysUser::getId, excludeId));
-        if (count != null && count > 0) {
-            throw new BusinessException("手机号已存在：" + phone);
+        long excluded = excludeId == null ? 0L : excludeId;
+        if (userMapper.countPhoneIncludeDeleted(phone, excluded) > 0) {
+            throw new BusinessException("手机号已存在（含已删除用户）：" + phone);
         }
     }
 

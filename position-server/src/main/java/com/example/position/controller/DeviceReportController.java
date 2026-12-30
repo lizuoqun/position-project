@@ -1,5 +1,6 @@
 package com.example.position.controller;
 
+import com.example.position.annotation.RequirePerm;
 import com.example.position.common.PageResult;
 import com.example.position.common.Result;
 import com.example.position.dto.DeviceReportQuery;
@@ -29,6 +30,7 @@ public class DeviceReportController {
 
     /** 提交一次设备位置上报（写入上报记录并刷新设备最新位置） */
     @PostMapping
+    @RequirePerm("report:submit")
     public Result<Void> submitReport(@Valid @RequestBody DeviceReportRequest request,
                                      HttpServletRequest httpRequest) {
         reportService.submitReport(request, dataScopeHelper.requireScope(httpRequest));
@@ -37,6 +39,7 @@ public class DeviceReportController {
 
     /** 分页查询上报记录（管理员全部，普通用户仅本人绑定设备） */
     @GetMapping
+    @RequirePerm("report:view")
     public Result<PageResult<DeviceReportVO>> pageReports(DeviceReportQuery query,
                                                           HttpServletRequest httpRequest) {
         return Result.ok(reportService.pageReports(query, dataScopeHelper.requireScope(httpRequest)));

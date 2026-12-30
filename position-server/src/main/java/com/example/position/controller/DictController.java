@@ -1,6 +1,7 @@
 package com.example.position.controller;
 
 import com.example.position.annotation.OperLog;
+import com.example.position.annotation.RequirePerm;
 import com.example.position.common.PageResult;
 import com.example.position.common.Result;
 import com.example.position.dto.DictDataQuery;
@@ -44,30 +45,30 @@ public class DictController {
 
     /** 分页查询字典类型 */
     @GetMapping("/type")
+    @RequirePerm("sys:dict")
     public Result<PageResult<SysDictType>> pageTypes(DictTypeQuery query, HttpServletRequest httpRequest) {
-        dataScopeHelper.requireAdmin(httpRequest);
         return Result.ok(dictService.pageTypes(query));
     }
 
     /** 查询全部字典类型（含停用，供左侧列表/下拉框） */
     @GetMapping("/type/all")
+    @RequirePerm("sys:dict")
     public Result<List<SysDictType>> listAllTypes(HttpServletRequest httpRequest) {
-        dataScopeHelper.requireAdmin(httpRequest);
         return Result.ok(dictService.listAllTypes());
     }
 
     /** 字典类型详情 */
     @GetMapping("/type/{id}")
+    @RequirePerm("sys:dict")
     public Result<SysDictType> getType(@PathVariable Long id, HttpServletRequest httpRequest) {
-        dataScopeHelper.requireAdmin(httpRequest);
         return Result.ok(dictService.getType(id));
     }
 
     /** 新增字典类型 */
     @PostMapping("/type")
     @OperLog(module = "字典管理", type = "新增", description = "新增字典类型")
+    @RequirePerm("sys:dict:add")
     public Result<Void> createType(@Valid @RequestBody DictTypeSaveRequest body, HttpServletRequest httpRequest) {
-        dataScopeHelper.requireAdmin(httpRequest);
         body.setId(null);
         dictService.saveType(body);
         return Result.ok();
@@ -76,9 +77,9 @@ public class DictController {
     /** 修改字典类型 */
     @PutMapping("/type/{id}")
     @OperLog(module = "字典管理", type = "修改", description = "修改字典类型")
+    @RequirePerm("sys:dict:edit")
     public Result<Void> updateType(@PathVariable Long id, @Valid @RequestBody DictTypeSaveRequest body,
                                    HttpServletRequest httpRequest) {
-        dataScopeHelper.requireAdmin(httpRequest);
         body.setId(id);
         dictService.saveType(body);
         return Result.ok();
@@ -87,8 +88,8 @@ public class DictController {
     /** 删除字典类型（其下有字典项时拒绝删除） */
     @DeleteMapping("/type/{id}")
     @OperLog(module = "字典管理", type = "删除", description = "删除字典类型")
+    @RequirePerm("sys:dict:del")
     public Result<Void> deleteType(@PathVariable Long id, HttpServletRequest httpRequest) {
-        dataScopeHelper.requireAdmin(httpRequest);
         dictService.deleteType(id);
         return Result.ok();
     }
@@ -99,23 +100,23 @@ public class DictController {
 
     /** 查询全部字典项（不分页） */
     @GetMapping("/data")
+    @RequirePerm("sys:dict")
     public Result<List<SysDictData>> listDatas(DictDataQuery query, HttpServletRequest httpRequest) {
-        dataScopeHelper.requireAdmin(httpRequest);
         return Result.ok(dictService.listDatas(query));
     }
 
     /** 字典数据详情 */
     @GetMapping("/data/{id}")
+    @RequirePerm("sys:dict")
     public Result<SysDictData> getData(@PathVariable Long id, HttpServletRequest httpRequest) {
-        dataScopeHelper.requireAdmin(httpRequest);
         return Result.ok(dictService.getData(id));
     }
 
     /** 新增字典项 */
     @PostMapping("/data")
     @OperLog(module = "字典管理", type = "新增", description = "新增字典项")
+    @RequirePerm("sys:dict:add")
     public Result<Void> createData(@Valid @RequestBody DictDataSaveRequest body, HttpServletRequest httpRequest) {
-        dataScopeHelper.requireAdmin(httpRequest);
         body.setId(null);
         dictService.saveData(body);
         return Result.ok();
@@ -124,9 +125,9 @@ public class DictController {
     /** 修改字典项 */
     @PutMapping("/data/{id}")
     @OperLog(module = "字典管理", type = "修改", description = "修改字典项")
+    @RequirePerm("sys:dict:edit")
     public Result<Void> updateData(@PathVariable Long id, @Valid @RequestBody DictDataSaveRequest body,
                                    HttpServletRequest httpRequest) {
-        dataScopeHelper.requireAdmin(httpRequest);
         body.setId(id);
         dictService.saveData(body);
         return Result.ok();
@@ -135,8 +136,8 @@ public class DictController {
     /** 删除字典项 */
     @DeleteMapping("/data/{id}")
     @OperLog(module = "字典管理", type = "删除", description = "删除字典项")
+    @RequirePerm("sys:dict:del")
     public Result<Void> deleteData(@PathVariable Long id, HttpServletRequest httpRequest) {
-        dataScopeHelper.requireAdmin(httpRequest);
         dictService.deleteData(id);
         return Result.ok();
     }

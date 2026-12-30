@@ -4,10 +4,14 @@ import com.example.position.common.IpUtils;
 import com.example.position.common.Result;
 import com.example.position.dto.LoginRequest;
 import com.example.position.dto.RegisterRequest;
+import com.example.position.entity.SysUser;
+import com.example.position.security.CurrentUserResolver;
+import com.example.position.security.DataScopeHelper;
 import com.example.position.service.AuthService;
 import com.example.position.service.CaptchaService;
 import com.example.position.vo.CaptchaVO;
 import com.example.position.vo.LoginVO;
+import com.example.position.vo.SessionVO;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -27,6 +31,8 @@ public class AuthController {
 
     private final AuthService authService;
     private final CaptchaService captchaService;
+    private final CurrentUserResolver currentUserResolver;
+    private final DataScopeHelper dataScopeHelper;
 
     /**
      * 获取登录图形验证码（4 位字母数字图片，答案存 Redis 5 分钟）
@@ -46,6 +52,23 @@ public class AuthController {
         String ip = IpUtils.resolveClientIp(request);
         String userAgent = request.getHeader("User-Agent");
         return Result.ok(authService.login(loginRequest, ip, userAgent));
+    }
+
+    /**
+     * 会话校验：校验当前令牌是否仍有效（签名、过期、账号状态、会话版本号），并返回最新用户信息
+     * <p>前端启动/刷新时调用一次，不写操作日志与登录日志，不改变会话版本</p>
+     */
+    @GetMapping("/session-check")
+    public Result<SessionVO> sessionCheck(HttpServletRequest request) {
+        SysUser user = currentUserResolver.requireCurrentUser(request);
+        return Result.ok(SessionVO.builder()
+                .id(user.getId())
+                .username(user.getUsername())
+                .nickname(user.getNickname())
+                .avatar(user.getAvatar())
+                .admin(dataScopeHelper.isSuperAdmin(user.getId()))
+                .permCodes(dataScopeHelper.listPermCodes(user.getId()))
+                .build());
     }
 
     /**

@@ -53,6 +53,7 @@ CREATE TABLE `sys_role` (
   `sort`       INT         DEFAULT 0               COMMENT '显示排序',
   `status`     TINYINT     NOT NULL DEFAULT 1      COMMENT '状态: 1正常 0禁用',
   `remark`     VARCHAR(255) DEFAULT NULL           COMMENT '备注',
+  `deleted`    TINYINT     NOT NULL DEFAULT 0      COMMENT '逻辑删除: 0否 1是',
   `created_at` DATETIME    NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` DATETIME    NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
@@ -73,6 +74,7 @@ CREATE TABLE `sys_permission` (
   `sort`       INT          DEFAULT 0               COMMENT '排序',
   `visible`    TINYINT      DEFAULT 1               COMMENT '是否显示: 1是 0否',
   `status`     TINYINT      NOT NULL DEFAULT 1      COMMENT '状态: 1正常 0禁用',
+  `deleted`    TINYINT      NOT NULL DEFAULT 0      COMMENT '逻辑删除: 0否 1是',
   `created_at` DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
@@ -85,6 +87,7 @@ CREATE TABLE `sys_user_role` (
   `id`      BIGINT NOT NULL AUTO_INCREMENT,
   `user_id` BIGINT NOT NULL COMMENT '用户ID',
   `role_id` BIGINT NOT NULL COMMENT '角色ID',
+  `deleted` TINYINT NOT NULL DEFAULT 0 COMMENT '逻辑删除: 0否 1是',
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_user_role` (`user_id`, `role_id`),
   KEY `idx_role` (`role_id`)
@@ -96,6 +99,7 @@ CREATE TABLE `sys_role_permission` (
   `id`            BIGINT NOT NULL AUTO_INCREMENT,
   `role_id`       BIGINT NOT NULL COMMENT '角色ID',
   `permission_id` BIGINT NOT NULL COMMENT '权限ID',
+  `deleted`       TINYINT NOT NULL DEFAULT 0 COMMENT '逻辑删除: 0否 1是',
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_role_perm` (`role_id`, `permission_id`),
   KEY `idx_permission` (`permission_id`)
@@ -113,6 +117,7 @@ CREATE TABLE `device_group` (
   `owner_id`   BIGINT       DEFAULT NULL            COMMENT '所属用户ID',
   `parent_id`  BIGINT       NOT NULL DEFAULT 0      COMMENT '父分组ID, 0为顶级',
   `sort`       INT          DEFAULT 0               COMMENT '排序',
+  `deleted`    TINYINT      NOT NULL DEFAULT 0      COMMENT '逻辑删除: 0否 1是',
   `created_at` DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
@@ -156,6 +161,7 @@ CREATE TABLE `user_device` (
   `user_id`       BIGINT NOT NULL COMMENT '用户ID',
   `device_id`     BIGINT NOT NULL COMMENT '设备ID',
   `relation_type` TINYINT NOT NULL DEFAULT 1 COMMENT '关系: 1拥有 2被授权查看',
+  `deleted`       TINYINT NOT NULL DEFAULT 0 COMMENT '逻辑删除: 0否 1是',
   `created_at`    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_user_device` (`user_id`, `device_id`),
@@ -177,6 +183,7 @@ CREATE TABLE `device_report` (
   `accuracy`    DECIMAL(8,2)  DEFAULT NULL            COMMENT '定位精度(米)',
   `battery`     TINYINT       DEFAULT NULL            COMMENT '电量(0-100)',
   `report_time` DATETIME      NOT NULL                COMMENT '上报时间',
+  `deleted`     TINYINT       NOT NULL DEFAULT 0      COMMENT '逻辑删除: 0否 1是',
   `created_at`  DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '入库时间',
   PRIMARY KEY (`id`),
   KEY `idx_device_time` (`device_id`, `report_time`),
@@ -198,6 +205,7 @@ CREATE TABLE `sys_login_log` (
   `event_type` TINYINT      NOT NULL DEFAULT 1 COMMENT '事件: 1登录 2登出 3被顶下线',
   `status`     TINYINT      DEFAULT NULL COMMENT '结果: 1成功 0失败',
   `msg`        VARCHAR(255) DEFAULT NULL COMMENT '提示信息/被踢原因',
+  `deleted`    TINYINT      NOT NULL DEFAULT 0 COMMENT '逻辑删除: 0否 1是',
   `login_time` DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '事件时间',
   PRIMARY KEY (`id`),
   KEY `idx_user` (`user_id`),
@@ -222,6 +230,7 @@ CREATE TABLE `sys_oper_log` (
   `status`        TINYINT      DEFAULT NULL COMMENT '结果: 1成功 0失败',
   `error_msg`     TEXT         DEFAULT NULL COMMENT '错误信息',
   `cost_ms`       INT          DEFAULT NULL COMMENT '耗时(毫秒)',
+  `deleted`       TINYINT      NOT NULL DEFAULT 0 COMMENT '逻辑删除: 0否 1是',
   `oper_time`     DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '操作时间',
   PRIMARY KEY (`id`),
   KEY `idx_oper_time` (`oper_time`),
@@ -241,6 +250,7 @@ CREATE TABLE `sys_dict_type` (
   `dict_type`  VARCHAR(128) NOT NULL                COMMENT '字典类型标识(如: device_status)',
   `status`     TINYINT      NOT NULL DEFAULT 1      COMMENT '状态: 1正常 0停用',
   `remark`     VARCHAR(255) DEFAULT NULL            COMMENT '备注',
+  `deleted`    TINYINT      NOT NULL DEFAULT 0      COMMENT '逻辑删除: 0否 1是',
   `created_at` DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
@@ -260,12 +270,34 @@ CREATE TABLE `sys_dict_data` (
   `is_default` TINYINT      DEFAULT 0               COMMENT '是否默认: 1是 0否',
   `status`     TINYINT      NOT NULL DEFAULT 1      COMMENT '状态: 1正常 0停用',
   `remark`     VARCHAR(255) DEFAULT NULL            COMMENT '备注',
+  `deleted`    TINYINT      NOT NULL DEFAULT 0      COMMENT '逻辑删除: 0否 1是',
   `created_at` DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_type_value` (`dict_type`, `dict_value`),
   KEY `idx_type` (`dict_type`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='字典数据表(魔法值-中文映射)';
+
+-- 4.3 系统参数配置表(运行期可动态调整的内部参数, 代码按 config_key 读取)
+-- 例: config_key=login.max-fail-count, config_value=5, value_type=NUMBER
+DROP TABLE IF EXISTS `sys_config`;
+CREATE TABLE `sys_config` (
+  `id`           BIGINT       NOT NULL AUTO_INCREMENT COMMENT '配置ID',
+  `config_key`   VARCHAR(128) NOT NULL                COMMENT '配置键(唯一, 如 login.max-fail-count)',
+  `config_name`  VARCHAR(128) NOT NULL                COMMENT '配置名称(如 登录失败锁定次数)',
+  `config_value` VARCHAR(512) NOT NULL                COMMENT '配置值(统一存字符串, 读取时按 value_type 转换)',
+  `value_type`   VARCHAR(16)  NOT NULL DEFAULT 'STRING' COMMENT '值类型: STRING/NUMBER/BOOLEAN/JSON',
+  `config_group` VARCHAR(64)  NOT NULL DEFAULT '系统' COMMENT '配置分组(如 登录安全/页面刷新/设备上报/告警/系统)',
+  `is_system`    TINYINT      NOT NULL DEFAULT 0      COMMENT '是否内置配置: 1是(配置键不可改、不可删) 0否',
+  `status`       TINYINT      NOT NULL DEFAULT 1      COMMENT '状态: 1启用 0停用(停用后代码读取走默认值)',
+  `remark`       VARCHAR(255) DEFAULT NULL            COMMENT '备注说明',
+  `deleted`      TINYINT      NOT NULL DEFAULT 0      COMMENT '逻辑删除: 0否 1是',
+  `created_at`   DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at`   DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_config_key` (`config_key`),
+  KEY `idx_group` (`config_group`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='系统参数配置表';
 
 -- ------------------------------------------------------------
 -- 五、文件存储 (MinIO) 元数据
@@ -283,6 +315,7 @@ CREATE TABLE `sys_file` (
   `biz_type`      VARCHAR(64)  DEFAULT NULL            COMMENT '业务类型: avatar/device_image/attachment',
   `biz_id`        BIGINT       DEFAULT NULL            COMMENT '关联业务ID(如用户ID)',
   `upload_user`   BIGINT       DEFAULT NULL            COMMENT '上传用户ID',
+  `deleted`       TINYINT      NOT NULL DEFAULT 0      COMMENT '逻辑删除: 0否 1是',
   `created_at`    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_object` (`object_name`),
@@ -309,6 +342,7 @@ CREATE TABLE `geofence` (
   `status`      TINYINT       NOT NULL DEFAULT 1      COMMENT '状态: 1启用 0停用',
   `color`       VARCHAR(20)   NOT NULL DEFAULT '#409EFF' COMMENT '围栏颜色',
   `remark`      VARCHAR(500)  DEFAULT NULL            COMMENT '备注',
+  `deleted`     TINYINT       NOT NULL DEFAULT 0      COMMENT '逻辑删除: 0否 1是',
   `created_at`  DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at`  DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
@@ -327,6 +361,7 @@ CREATE TABLE `alert_rule` (
   `device_ids`   TEXT        DEFAULT NULL            COMMENT '指定设备ID列表JSON',
   `notice_way`   VARCHAR(64) DEFAULT NULL            COMMENT '通知方式: station,sms,email',
   `status`       TINYINT     NOT NULL DEFAULT 1      COMMENT '状态: 1启用 0停用',
+  `deleted`      TINYINT     NOT NULL DEFAULT 0      COMMENT '逻辑删除: 0否 1是',
   `created_at`   DATETIME    NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at`   DATETIME    NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
@@ -349,6 +384,7 @@ CREATE TABLE `alert_record` (
   `handle_user`    BIGINT        DEFAULT NULL            COMMENT '处理人ID',
   `handle_time`    DATETIME      DEFAULT NULL            COMMENT '处理时间',
   `alert_time`     DATETIME      NOT NULL                COMMENT '告警发生时间',
+  `deleted`        TINYINT       NOT NULL DEFAULT 0      COMMENT '逻辑删除: 0否 1是',
   PRIMARY KEY (`id`),
   KEY `idx_user` (`user_id`),
   KEY `idx_device` (`device_id`),
@@ -371,23 +407,100 @@ INSERT INTO `sys_user` (`id`, `username`, `password_hash`, `nickname`, `status`)
 
 INSERT INTO `sys_user_role` (`user_id`, `role_id`) VALUES (1, 1);
 
--- 7.3 示例权限(菜单)
+-- 7.3 权限种子数据（目录/菜单/按钮，perm_code 为接口级鉴权标识）
 INSERT INTO `sys_permission` (`id`, `parent_id`, `perm_name`, `perm_type`, `perm_code`, `path`, `icon`, `sort`) VALUES
-  (1, 0, '实时监控', 1, NULL,          '/monitor', 'location', 1),
-  (2, 0, '设备管理', 1, NULL,          '/device',  'device',   2),
-  (3, 2, '设备列表', 2, 'device:list', '/device/list',  NULL, 1),
-  (4, 2, '新增设备', 3, 'device:add',  NULL,       NULL, 2),
-  (5, 2, '编辑设备', 3, 'device:edit', NULL,       NULL, 3),
-  (6, 2, '删除设备', 3, 'device:del',  NULL,       NULL, 4),
-  (7, 0, '轨迹查询', 1, NULL,          '/track',   'route',    3),
-  (8, 0, '系统管理', 1, NULL,          '/system',  'setting',  4),
-  (9, 8, '用户管理', 2, 'sys:user',    '/system/user', NULL, 1),
-  (10,8, '角色管理', 2, 'sys:role',    '/system/role', NULL, 2),
-  (11,8, '操作日志', 2, 'sys:operlog', '/system/operlog', NULL, 3);
+  (12, 0, '首页', 2, 'home:view', '/home', 'House', 0),
+  (1, 0, '实时监控', 2, 'monitor:view', '/monitor', 'Location', 1),
+  (7, 0, '轨迹回放', 2, 'track:view', '/track', 'Route', 2),
+  (2, 0, '设备管理', 1, NULL, '/device', 'Cpu', 3),
+  (13, 0, '模拟上报', 2, 'report:view', '/report', 'Promotion', 4),
+  (14, 0, '围栏预警管理', 1, NULL, '/fence-alert', 'WarningFilled', 5),
+  (17, 0, '数据大屏', 2, 'screen:view', '/screen', 'DataBoard', 6),
+  (18, 0, '系统日志', 1, NULL, '/system-log', 'Document', 7),
+  (8, 0, '系统管理', 1, NULL, '/system', 'Setting', 8),
+  (3, 2, '设备列表', 2, 'device:list', '/device/list', NULL, 1),
+  (4, 2, '新增设备', 3, 'device:add', NULL, NULL, 2),
+  (5, 2, '编辑设备', 3, 'device:edit', NULL, NULL, 3),
+  (6, 2, '删除设备', 3, 'device:del', NULL, NULL, 4),
+  (20, 2, '导出设备', 3, 'device:export', NULL, NULL, 5),
+  (21, 2, '分配授权用户', 3, 'device:assign', NULL, NULL, 6),
+  (22, 2, '查看设备分组', 3, 'device-group:list', NULL, NULL, 7),
+  (23, 2, '新增设备分组', 3, 'device-group:add', NULL, NULL, 8),
+  (24, 2, '编辑设备分组', 3, 'device-group:edit', NULL, NULL, 9),
+  (25, 2, '删除设备分组', 3, 'device-group:del', NULL, NULL, 10),
+  (26, 13, '提交模拟上报', 3, 'report:submit', NULL, NULL, 1),
+  (15, 14, '围栏管理', 2, 'geofence:list', '/geofence', 'Aim', 1),
+  (16, 14, '预警管理', 2, 'alert:list', '/alert', 'Bell', 2),
+  (27, 15, '新增围栏', 3, 'geofence:add', NULL, NULL, 1),
+  (28, 15, '编辑围栏', 3, 'geofence:edit', NULL, NULL, 2),
+  (29, 15, '删除围栏', 3, 'geofence:del', NULL, NULL, 3),
+  (30, 16, '处理告警', 3, 'alert:handle', NULL, NULL, 1),
+  (31, 16, '删除告警', 3, 'alert:del', NULL, NULL, 2),
+  (32, 16, '查看预警规则', 3, 'alert-rule:list', NULL, NULL, 3),
+  (33, 16, '新增预警规则', 3, 'alert-rule:add', NULL, NULL, 4),
+  (34, 16, '编辑预警规则', 3, 'alert-rule:edit', NULL, NULL, 5),
+  (35, 16, '删除预警规则', 3, 'alert-rule:del', NULL, NULL, 6),
+  (19, 18, '登录日志', 2, 'sys:loginlog', '/login-log', 'Tickets', 1),
+  (11, 18, '操作日志', 2, 'sys:operlog', '/oper-log', 'Notebook', 2),
+  (9, 8, '用户管理', 2, 'sys:user', '/system/user', 'User', 1),
+  (36, 9, '新增用户', 3, 'sys:user:add', NULL, NULL, 1),
+  (37, 9, '编辑用户', 3, 'sys:user:edit', NULL, NULL, 2),
+  (38, 9, '删除用户', 3, 'sys:user:del', NULL, NULL, 3),
+  (39, 9, '重置用户密码', 3, 'sys:user:reset', NULL, NULL, 4),
+  (10, 8, '角色管理', 2, 'sys:role', '/system/role', 'UserFilled', 2),
+  (40, 10, '新增角色', 3, 'sys:role:add', NULL, NULL, 1),
+  (41, 10, '编辑角色', 3, 'sys:role:edit', NULL, NULL, 2),
+  (42, 10, '删除角色', 3, 'sys:role:del', NULL, NULL, 3),
+  (43, 10, '角色授权', 3, 'sys:role:assign', NULL, NULL, 4),
+  (44, 8, '权限管理', 2, 'sys:permission', '/system/permission', 'Lock', 3),
+  (45, 44, '新增权限', 3, 'sys:permission:add', NULL, NULL, 1),
+  (46, 44, '编辑权限', 3, 'sys:permission:edit', NULL, NULL, 2),
+  (47, 44, '删除权限', 3, 'sys:permission:del', NULL, NULL, 3),
+  (48, 8, '字典管理', 2, 'sys:dict', '/system/dict', 'Collection', 4),
+  (49, 48, '新增字典', 3, 'sys:dict:add', NULL, NULL, 1),
+  (50, 48, '编辑字典', 3, 'sys:dict:edit', NULL, NULL, 2),
+  (51, 48, '删除字典', 3, 'sys:dict:del', NULL, NULL, 3),
+  (52, 8, '配置管理', 2, 'sys:config', '/system/config', 'Operation', 5),
+  (53, 52, '新增配置', 3, 'sys:config:add', NULL, NULL, 1),
+  (54, 52, '编辑配置', 3, 'sys:config:edit', NULL, NULL, 2),
+  (55, 52, '删除配置', 3, 'sys:config:del', NULL, NULL, 3);
 
 -- 超级管理员拥有全部权限
 INSERT INTO `sys_role_permission` (`role_id`, `permission_id`)
-  SELECT 1, `id` FROM `sys_permission`;
+  SELECT 1, `id` FROM `sys_permission` WHERE `deleted` = 0;
+
+-- 普通用户默认拥有业务功能权限（数据范围仍限于本人绑定设备/数据），系统管理类权限不默认授予
+INSERT INTO `sys_role_permission` (`role_id`, `permission_id`)
+  SELECT 2, `id` FROM `sys_permission`
+  WHERE `deleted` = 0 AND `perm_code` IN (
+    'home:view',
+    'monitor:view',
+    'track:view',
+    'device:list',
+    'device:add',
+    'device:edit',
+    'device:del',
+    'device:export',
+    'device:assign',
+    'device-group:list',
+    'device-group:add',
+    'device-group:edit',
+    'device-group:del',
+    'report:view',
+    'report:submit',
+    'geofence:list',
+    'geofence:add',
+    'geofence:edit',
+    'geofence:del',
+    'alert:list',
+    'alert:handle',
+    'alert:del',
+    'alert-rule:list',
+    'alert-rule:add',
+    'alert-rule:edit',
+    'alert-rule:del',
+    'screen:view'
+  );
 
 -- 7.4 字典类型
 INSERT INTO `sys_dict_type` (`id`, `dict_name`, `dict_type`, `remark`) VALUES
@@ -435,6 +548,17 @@ INSERT INTO `sys_dict_data` (`dict_type`, `dict_value`, `dict_label`, `dict_sort
   ('login_event', '1', '登录',     1),
   ('login_event', '2', '登出',     2),
   ('login_event', '3', '被顶下线', 3);
+
+-- 7.6 系统参数配置(内置配置: 可改配置值, 配置键不可改, 不可删除)
+INSERT INTO `sys_config` (`id`, `config_key`, `config_name`, `config_value`, `value_type`, `config_group`, `is_system`, `remark`) VALUES
+  (1, 'login.max-fail-count',             '登录失败锁定次数',     '5',   'NUMBER',  '登录安全', 1, '连续登录失败达到该次数后锁定账号, 0 表示不限制'),
+  (2, 'login.lock-minutes',               '账号锁定时长(分钟)',   '30',  'NUMBER',  '登录安全', 1, '账号被锁定后自动解锁的时长(分钟)'),
+  (3, 'home.stats.refresh-seconds',       '首页统计刷新间隔(秒)', '60',  'NUMBER',  '页面刷新', 1, '首页统计卡片自动刷新间隔, 0 表示不自动刷新'),
+  (4, 'monitor.position.refresh-seconds', '实时监控刷新间隔(秒)', '5',   'NUMBER',  '页面刷新', 1, '实时监控页面位置轮询间隔(秒)'),
+  (5, 'device.offline-timeout-seconds',   '设备离线判定超时(秒)', '300', 'NUMBER',  '设备上报', 1, '超过该时长未收到上报则判定设备离线'),
+  (6, 'report.simulate.interval-seconds', '模拟上报默认间隔(秒)', '2',   'NUMBER',  '设备上报', 1, '模拟上报页面默认上报间隔(秒)'),
+  (7, 'alert.speed-limit-kmh',            '超速告警默认阈值(km/h)', '60', 'NUMBER',  '告警',     1, '新增超速告警规则时的默认速度阈值'),
+  (8, 'system.upload.max-size-mb',        '附件上传大小上限(MB)', '20',  'NUMBER',  '系统',     1, '单个附件允许上传的最大体积(MB)');
 
 -- ============================================================
 -- 完

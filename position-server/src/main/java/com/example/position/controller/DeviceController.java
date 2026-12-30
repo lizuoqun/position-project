@@ -1,6 +1,7 @@
 package com.example.position.controller;
 
 import com.example.position.annotation.OperLog;
+import com.example.position.annotation.RequirePerm;
 import com.example.position.common.PageResult;
 import com.example.position.common.Result;
 import com.example.position.dto.DeviceQuery;
@@ -49,6 +50,7 @@ public class DeviceController {
 
     /** 分页查询设备（普通用户仅本人绑定设备） */
     @GetMapping
+    @RequirePerm("device:list")
     public Result<PageResult<DeviceVO>> pageDevices(DeviceQuery query, HttpServletRequest request) {
         return Result.ok(deviceService.pageDevices(query, dataScopeHelper.requireScope(request)));
     }
@@ -56,6 +58,7 @@ public class DeviceController {
     /** 导出设备列表 Excel（按当前查询条件全量导出，不分页；普通用户仅本人绑定设备） */
     @GetMapping("/export")
     @OperLog(module = "设备管理", type = "导出", description = "导出设备列表")
+    @RequirePerm("device:export")
     public void exportDevices(DeviceQuery query, HttpServletRequest request,
                               HttpServletResponse response) throws IOException {
         String fileName = "设备列表_"
@@ -71,12 +74,14 @@ public class DeviceController {
 
     /** 实时监控：全量设备地图点位（含分组/所有者名称，不分页；普通用户仅本人绑定设备） */
     @GetMapping("/map-points")
+    @RequirePerm("monitor:view")
     public Result<List<DeviceMapPointVO>> listMapPoints(HttpServletRequest request) {
         return Result.ok(deviceService.listMapPoints(dataScopeHelper.requireScope(request)));
     }
 
     /** 设备详情 */
     @GetMapping("/{id}")
+    @RequirePerm("device:list")
     public Result<DeviceVO> getDevice(@PathVariable Long id, HttpServletRequest request) {
         return Result.ok(deviceService.getDevice(id, dataScopeHelper.requireScope(request)));
     }
@@ -84,6 +89,7 @@ public class DeviceController {
     /** 新增设备 */
     @PostMapping
     @OperLog(module = "设备管理", type = "新增", description = "新增设备")
+    @RequirePerm("device:add")
     public Result<Void> createDevice(@Valid @RequestBody DeviceSaveRequest request,
                                      HttpServletRequest httpRequest) {
         request.setId(null);
@@ -94,6 +100,7 @@ public class DeviceController {
     /** 修改设备 */
     @PutMapping("/{id}")
     @OperLog(module = "设备管理", type = "修改", description = "修改设备")
+    @RequirePerm("device:edit")
     public Result<Void> updateDevice(@PathVariable Long id,
                                      @Valid @RequestBody DeviceSaveRequest request,
                                      HttpServletRequest httpRequest) {
@@ -105,6 +112,7 @@ public class DeviceController {
     /** 删除设备（逻辑删除） */
     @DeleteMapping("/{id}")
     @OperLog(module = "设备管理", type = "删除", description = "删除设备")
+    @RequirePerm("device:del")
     public Result<Void> deleteDevice(@PathVariable Long id, HttpServletRequest request) {
         deviceService.deleteDevice(id, dataScopeHelper.requireScope(request));
         return Result.ok();
@@ -113,6 +121,7 @@ public class DeviceController {
     /** 修改设备状态（0离线 1在线 2故障 3停用） */
     @PutMapping("/{id}/status")
     @OperLog(module = "设备管理", type = "修改", description = "修改设备状态")
+    @RequirePerm("device:edit")
     public Result<Void> changeStatus(@PathVariable Long id, @RequestParam Integer status,
                                      HttpServletRequest request) {
         deviceService.changeStatus(id, status, dataScopeHelper.requireScope(request));
@@ -122,18 +131,21 @@ public class DeviceController {
     /** 重置 MQTT 上报令牌 */
     @PutMapping("/{id}/token")
     @OperLog(module = "设备管理", type = "重置", description = "重置设备上报令牌")
+    @RequirePerm("device:edit")
     public Result<String> resetToken(@PathVariable Long id, HttpServletRequest request) {
         return Result.ok(deviceService.resetToken(id, dataScopeHelper.requireScope(request)));
     }
 
     /** 设备绑定用户列表（含所有者与被授权查看） */
     @GetMapping("/{id}/users")
+    @RequirePerm("device:list")
     public Result<List<DeviceUserVO>> listUsers(@PathVariable Long id, HttpServletRequest request) {
         return Result.ok(deviceService.listDeviceUsers(id, dataScopeHelper.requireScope(request)));
     }
 
     /** 查询设备历史轨迹（TDengine，按时间升序；普通用户仅本人设备） */
     @GetMapping("/{id}/track")
+    @RequirePerm("track:view")
     public Result<List<DeviceTrackPointVO>> getTrack(
             @PathVariable Long id,
             @RequestParam @DateTimeFormat(pattern = "yyyy-MM-dd HH:mm:ss") LocalDateTime startTime,
@@ -146,6 +158,7 @@ public class DeviceController {
     /** 分配被授权查看的用户（全量覆盖） */
     @PutMapping("/{id}/users")
     @OperLog(module = "设备管理", type = "授权", description = "分配设备授权用户")
+    @RequirePerm("device:assign")
     public Result<Void> assignUsers(@PathVariable Long id,
                                     @RequestBody DeviceUserAssignRequest request,
                                     HttpServletRequest httpRequest) {
