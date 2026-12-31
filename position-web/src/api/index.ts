@@ -4,6 +4,7 @@ import type {
   DeviceMapPoint,
   DeviceQuery,
   DeviceSaveData,
+  DeviceImportResult,
   DeviceGroup,
   DeviceGroupSaveData,
   DeviceUser,
@@ -101,6 +102,14 @@ export const deviceApi = {
   /** 导出设备列表 Excel（按查询条件全量导出） */
   exportExcel: (params: DeviceQuery) =>
     request.get('/device/export', { params, responseType: 'blob' }) as unknown as Promise<Blob>,
+  /** 导入设备 Excel（逐行入库，返回成功/失败条数与失败原因） */
+  importExcel: (file: File) => {
+    const formData = new FormData()
+    formData.append('file', file)
+    return request.post('/device/import', formData, {
+      timeout: 120000
+    }) as unknown as Promise<DeviceImportResult>
+  },
   /** 设备详情 */
   detail: (id: number) => request.get(`/device/${id}`) as unknown as Promise<Device>,
   /** 新增设备 */

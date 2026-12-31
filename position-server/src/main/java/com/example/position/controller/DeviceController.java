@@ -8,8 +8,10 @@ import com.example.position.dto.DeviceQuery;
 import com.example.position.dto.DeviceSaveRequest;
 import com.example.position.dto.DeviceUserAssignRequest;
 import com.example.position.security.DataScopeHelper;
+import com.example.position.service.DeviceImportService;
 import com.example.position.service.DeviceService;
 import com.example.position.service.DeviceTrackService;
+import com.example.position.vo.DeviceImportResultVO;
 import com.example.position.vo.DeviceMapPointVO;
 import com.example.position.vo.DeviceTrackPointVO;
 import com.example.position.vo.DeviceUserVO;
@@ -28,6 +30,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.net.URLEncoder;
@@ -45,6 +48,7 @@ import java.util.List;
 public class DeviceController {
 
     private final DeviceService deviceService;
+    private final DeviceImportService deviceImportService;
     private final DeviceTrackService deviceTrackService;
     private final DataScopeHelper dataScopeHelper;
 
@@ -70,6 +74,15 @@ public class DeviceController {
                 "attachment; filename=\"" + encodedName + "\"; filename*=UTF-8''" + encodedName);
         response.setHeader("Access-Control-Expose-Headers", "Content-Disposition");
         deviceService.exportDevices(query, dataScopeHelper.requireScope(request), response.getOutputStream());
+    }
+
+    /** 导入设备 Excel（逐行校验入库，返回成功/失败条数及失败原因；所属用户为当前登录用户） */
+    @PostMapping("/import")
+    @OperLog(module = "设备管理", type = "导入", description = "导入设备")
+    @RequirePerm("device:add")
+    public Result<DeviceImportResultVO> importDevices(@RequestParam("file") MultipartFile file,
+                                                      HttpServletRequest request) {
+        return Result.ok(deviceImportService.importDevices(file, dataScopeHelper.requireScope(request)));
     }
 
     /** 实时监控：全量设备地图点位（含分组/所有者名称，不分页；普通用户仅本人绑定设备） */

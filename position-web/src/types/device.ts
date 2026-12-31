@@ -104,3 +104,25 @@ export interface DeviceStatusOption {
   label: string
   tag: StatusTag
 }
+
+/** 单行导入失败明细 */
+export interface DeviceImportFail {
+  /** Excel 行号（表头为第 1 行） */
+  rowNum: number
+  /** 该行填写的设备编号 */
+  deviceNo?: string
+  /** 失败原因 */
+  reason: string
+}
+
+/** 设备 Excel 导入结果 */
+export interface DeviceImportResult {
+  /** 解析到的数据行数（不含空行） */
+  totalRows: number
+  /** 入库成功条数 */
+  successCount: number
+  /** 入库失败条数 */
+  failCount: number
+  /** 失败行明细 */
+  failures: DeviceImportFail[]
+}

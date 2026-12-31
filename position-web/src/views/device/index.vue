@@ -58,7 +58,7 @@
     >
       <!-- 搜索栏 -->
       <div
-        class="flex flex-wrap items-center gap-x-4 gap-y-3 border-b border-[#eef2f7] px-[18px] py-3.5"
+        class="flex flex-wrap items-center gap-y-3 border-b border-[#eef2f7] px-[18px] py-3.5"
       >
         <el-input
           v-model="query.keyword"
@@ -67,7 +67,7 @@
           class="w-[240px]!"
           @keyup.enter="search"
         />
-        <el-select v-model="query.status" placeholder="全部状态" clearable class="w-[120px]!">
+        <el-select v-model="query.status" placeholder="全部状态" clearable class="w-[120px]! ml-3">
           <el-option
             v-for="item in STATUS_OPTIONS"
             :key="item.value"
@@ -78,6 +78,7 @@
         <el-button type="primary" @click="search()">查询</el-button>
         <el-button @click="reset()">重置</el-button>
         <el-button type="primary" @click="openDialog()">新增设备</el-button>
+        <el-button type="warning" plain @click="importVisible = true">导入 Excel</el-button>
         <el-button type="success" plain :loading="exporting" @click="exportExcel"
           >导出 Excel</el-button
         >
@@ -170,6 +171,9 @@
       @success="handleDeviceSaved"
     />
 
+    <!-- 导入 Excel -->
+    <DeviceImportDialog v-model="importVisible" @success="handleImportSuccess" />
+
     <!-- 分组表单 -->
     <GroupFormDialog
       v-model="groupDialogVisible"
@@ -215,6 +219,7 @@ import { useUserStore } from '@/stores/user'
 import type { Device, DeviceGroup } from '@/types'
 import { rowIndex } from '@/utils/table'
 import DeviceFormDialog from './components/DeviceFormDialog.vue'
+import DeviceImportDialog from './components/DeviceImportDialog.vue'
 import DeviceTokenDialog from './components/DeviceTokenDialog.vue'
 import DeviceUsersDialog from './components/DeviceUsersDialog.vue'
 import GroupFormDialog from './components/GroupFormDialog.vue'
@@ -277,6 +282,12 @@ const exportExcel = async () => {
   } finally {
     exporting.value = false
   }
+}
+
+// ---------- 导入 Excel ----------
+const importVisible = ref(false)
+const handleImportSuccess = async () => {
+  await Promise.all([store.fetchList(), store.fetchGroups()])
 }
 
 // ---------- 设备新增 / 编辑 ----------
