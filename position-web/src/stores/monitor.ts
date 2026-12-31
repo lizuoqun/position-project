@@ -1,6 +1,7 @@
 import { deviceApi, geofenceApi } from '@/api'
 import { loadIcon } from '@/assets/icons'
 import type { DeviceMapPoint, Geofence } from '@/types'
+import { getConfigNumber } from '@/utils/config'
 
 export interface StatusInfo {
   label: string
@@ -18,7 +19,9 @@ const STATUS_INFO: Record<number, StatusInfo> = {
 const EMPTY_ICON =
   'data:image/svg+xml;charset=utf-8,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22/%3E'
 
-const REFRESH_INTERVAL = 30000
+/** 位置轮询间隔配置键（秒），可在「系统管理 → 配置管理」实时调整 */
+const REFRESH_SECONDS_CONFIG_KEY = 'monitor.position.refresh-seconds'
+const DEFAULT_REFRESH_SECONDS = 5
 
 export const useMonitorStore = defineStore('monitor', () => {
   const points = ref<DeviceMapPoint[]>([])
@@ -37,6 +40,8 @@ export const useMonitorStore = defineStore('monitor', () => {
   }
 
   let refreshTimer: ReturnType<typeof setInterval> | null = null
+  /** 启动序号：配置读取期间若被重复启停，用序号丢弃过期的定时器创建 */
+  let refreshSeq = 0
 
   const statusMeta = (status: number): StatusInfo =>
     STATUS_INFO[status] ?? { label: '未知', color: '#94a3b8', icon: 'device-offline' }
@@ -94,23 +99,36 @@ export const useMonitorStore = defineStore('monitor', () => {
   }
 
   const stopAutoRefresh = () => {
+    refreshSeq++
     if (refreshTimer) {
       clearInterval(refreshTimer)
       refreshTimer = null
     }
   }
 
-  const startAutoRefresh = () => {
+  /** 启动自动刷新：轮询间隔实时读取配置项，配置改完下次进页面即按新间隔轮询 */
+  const startAutoRefresh = async () => {
     stopAutoRefresh()
-    if (autoRefresh.value) {
-      refreshTimer = setInterval(() => {
+    const seq = refreshSeq
+    if (!autoRefresh.value) return
+    const seconds = await getConfigNumber(REFRESH_SECONDS_CONFIG_KEY, DEFAULT_REFRESH_SECONDS)
+    if (seq !== refreshSeq || !autoRefresh.value) return
+    refreshTimer = setInterval(
+      () => {
         loadPoints()
         loadFences()
-      }, REFRESH_INTERVAL)
-    }
+      },
+      Math.max(seconds, 1) * 1000
+    )
   }
 
-  watch(autoRefresh, value => (value ? startAutoRefresh() : stopAutoRefresh()))
+  watch(autoRefresh, value => {
+    if (value) {
+      startAutoRefresh()
+    } else {
+      stopAutoRefresh()
+    }
+  })
 
   const dispose = () => stopAutoRefresh()
 

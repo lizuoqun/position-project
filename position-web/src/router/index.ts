@@ -43,6 +43,12 @@ const routes: RouteRecordRaw[] = [
         meta: { title: '实时监控', icon: 'Location', fullBleed: true }
       },
       {
+        path: 'monitor-single',
+        name: 'MonitorSingle',
+        component: () => import('@/views/monitor-single/index.vue'),
+        meta: { title: '单设备监控', icon: 'Compass', fullBleed: true }
+      },
+      {
         path: 'track',
         name: 'Track',
         component: () => import('@/views/track/index.vue'),

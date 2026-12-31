@@ -156,15 +156,17 @@ public class DeviceController {
         return Result.ok(deviceService.listDeviceUsers(id, dataScopeHelper.requireScope(request)));
     }
 
-    /** 查询设备历史轨迹（TDengine，按时间升序；普通用户仅本人设备） */
+    /** 查询设备历史轨迹（TDengine，按时间升序；普通用户仅本人设备；可按需抽稀与去噪） */
     @GetMapping("/{id}/track")
     @RequirePerm("track:view")
     public Result<List<DeviceTrackPointVO>> getTrack(
             @PathVariable Long id,
             @RequestParam @DateTimeFormat(pattern = "yyyy-MM-dd HH:mm:ss") LocalDateTime startTime,
             @RequestParam @DateTimeFormat(pattern = "yyyy-MM-dd HH:mm:ss") LocalDateTime endTime,
+            @RequestParam(defaultValue = "true") boolean denoise,
+            @RequestParam(defaultValue = "true") boolean simplify,
             HttpServletRequest request) {
-        return Result.ok(deviceTrackService.getTrack(id, startTime, endTime,
+        return Result.ok(deviceTrackService.getTrack(id, startTime, endTime, denoise, simplify,
                 dataScopeHelper.requireScope(request)));
     }
 

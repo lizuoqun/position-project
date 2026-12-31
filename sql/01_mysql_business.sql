@@ -559,7 +559,16 @@ INSERT INTO `sys_config` (`id`, `config_key`, `config_name`, `config_value`, `va
   (5, 'device.offline-timeout-seconds',   '设备离线判定超时(秒)', '300', 'NUMBER',  '设备上报', 1, '超过该时长未收到上报则判定设备离线'),
   (6, 'report.simulate.interval-seconds', '模拟上报默认间隔(秒)', '2',   'NUMBER',  '设备上报', 1, '模拟上报页面默认上报间隔(秒)'),
   (7, 'alert.speed-limit-kmh',            '超速告警默认阈值(km/h)', '60', 'NUMBER',  '告警',     1, '新增超速告警规则时的默认速度阈值'),
-  (8, 'system.upload.max-size-mb',        '附件上传大小上限(MB)', '20',  'NUMBER',  '系统',     1, '单个附件允许上传的最大体积(MB)');
+  (8, 'system.upload.max-size-mb',        '附件上传大小上限(MB)', '20',  'NUMBER',  '系统',     1, '单个附件允许上传的最大体积(MB)'),
+  (9, 'track.simplify.tolerance-meters',        '抽稀垂距容差(米)',     '5',   'NUMBER', '轨迹回放', 1, 'Douglas-Peucker 抽稀容差, 越大保留点越少(建议 3-10)'),
+  (10, 'track.simplify.min-points',              '抽稀最少点数',         '200', 'NUMBER', '轨迹回放', 1, '轨迹点数量不超过该值时不做抽稀'),
+  (11, 'track.simplify.max-jump-speed-kmh',      '漂移判定速度上限(km/h)', '200', 'NUMBER', '轨迹回放', 1, '相邻点推算速度超过该值且位移超限时判定为 GPS 漂移点并剔除'),
+  (12, 'track.simplify.max-jump-distance-meters', '漂移判定最小位移(米)', '200', 'NUMBER', '轨迹回放', 1, '位移小于该值时不按漂移处理, 避免误删正常点'),
+  (13, 'track.simplify.max-accuracy-meters',     '定位精度上限(米)',     '50',  'NUMBER', '轨迹回放', 1, '定位精度差于该值的点将被剔除'),
+  (14, 'track.simplify.duplicate-distance-meters', '重复点判定距离(米)', '1',   'NUMBER', '轨迹回放', 1, '与上一点距离小于该值且在时间窗口内视为重复上报'),
+  (15, 'track.simplify.duplicate-seconds',       '重复点判定时间窗口(秒)', '60', 'NUMBER', '轨迹回放', 1, '与重复点判定距离配合使用'),
+  (16, 'track.simplify.stationary-speed-kmh',    '静止判定速度(km/h)',   '3',   'NUMBER', '轨迹回放', 1, '速度低于该值且停留在簇半径内的连续点仅保留首末'),
+  (17, 'track.simplify.stationary-radius-meters', '静止点簇半径(米)',    '20',  'NUMBER', '轨迹回放', 1, '判定为同一静止点簇的空间半径');
 
 -- ============================================================
 -- 完

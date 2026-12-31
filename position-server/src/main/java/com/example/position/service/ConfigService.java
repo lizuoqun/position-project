@@ -187,6 +187,20 @@ public class ConfigService {
         }
     }
 
+    /** 读取小数配置（不存在/停用/无法解析为数字时返回默认值） */
+    public double getDouble(String configKey, double defaultValue) {
+        String value = getRawValue(configKey);
+        if (value == null) {
+            return defaultValue;
+        }
+        try {
+            return Double.parseDouble(value.trim());
+        } catch (NumberFormatException e) {
+            log.warn("配置项 {} 的值 {} 无法解析为数字，返回默认值 {}", configKey, value, defaultValue);
+            return defaultValue;
+        }
+    }
+
     /** 读取布尔配置（不存在/停用/无法解析为布尔时返回默认值） */
     public boolean getBoolean(String configKey, boolean defaultValue) {
         String value = getRawValue(configKey);

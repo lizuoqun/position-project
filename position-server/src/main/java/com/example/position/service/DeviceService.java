@@ -44,6 +44,7 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -443,6 +444,35 @@ public class DeviceService {
             throw new BusinessException(403, "无权访问该设备");
         }
         return device;
+    }
+
+    /**
+     * 批量校验设备可访问性并返回设备映射：管理员可访问任意设备，
+     * 普通用户须为设备所有者或被授权查看；存在不可访问设备时抛出 403
+     */
+    public Map<Long, Device> mapAccessibleDevices(Collection<Long> deviceIds, DataScope scope) {
+        if (deviceIds == null || deviceIds.isEmpty()) {
+            return Map.of();
+        }
+        List<Long> ids = deviceIds.stream().filter(Objects::nonNull).distinct().toList();
+        List<Device> devices = deviceMapper.selectBatchIds(ids);
+        Map<Long, Device> deviceMap = devices.stream()
+                .collect(Collectors.toMap(Device::getId, d -> d, (a, b) -> a));
+        if (deviceMap.size() != ids.size()) {
+            throw new BusinessException("部分设备不存在或已删除");
+        }
+        if (scope != null && !scope.admin()) {
+            Set<Long> granted = userDeviceMapper.selectList(new LambdaQueryWrapper<UserDevice>()
+                            .in(UserDevice::getDeviceId, ids)
+                            .eq(UserDevice::getUserId, scope.userId()))
+                    .stream().map(UserDevice::getDeviceId).collect(Collectors.toSet());
+            for (Device device : devices) {
+                if (!scope.userId().equals(device.getOwnerId()) && !granted.contains(device.getId())) {
+                    throw new BusinessException(403, "无权访问设备：" + device.getDeviceNo());
+                }
+            }
+        }
+        return deviceMap;
     }
 
     /** 校验设备写权限：管理员任意设备；普通用户仅限自己拥有的设备 */

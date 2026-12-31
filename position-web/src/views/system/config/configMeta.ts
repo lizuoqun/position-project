@@ -9,7 +9,7 @@ export const VALUE_TYPE_OPTIONS: { label: string; value: ConfigValueType }[] = [
 ]
 
 /** 预置配置分组（表单中支持输入自定义分组） */
-export const CONFIG_GROUPS = ['登录安全', '页面刷新', '设备上报', '告警', '系统']
+export const CONFIG_GROUPS = ['登录安全', '页面刷新', '设备上报', '轨迹回放', '告警', '系统']
 
 /** 值类型显示文本 */
 export const valueTypeLabel = (type?: string): string =>

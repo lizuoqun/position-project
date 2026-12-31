@@ -143,7 +143,7 @@
     </section>
 
     <!-- 配置表单 -->
-    <ConfigFormDialog v-model="dialogVisible" :config="editingConfig" @success="load" />
+    <ConfigFormDialog v-model="dialogVisible" :config="editingConfig" @success="handleSaved" />
 
     <!-- 删除确认 -->
     <ConfirmDialog
@@ -161,6 +161,7 @@ import { ElMessage } from 'element-plus'
 import { configApi } from '@/api'
 import type { ConfigQuery, SysConfig } from '@/types'
 import { rowIndex } from '@/utils/table'
+import { clearConfigCache } from '@/utils/config'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import ConfigFormDialog from './components/ConfigFormDialog.vue'
 import { CONFIG_GROUPS, valueTypeLabel, valueTypeTag } from './configMeta'
@@ -230,6 +231,12 @@ const openDialog = (row?: SysConfig) => {
   dialogVisible.value = true
 }
 
+/** 保存成功：清空前端配置缓存后再刷新列表，保证页面读到的是最新值 */
+const handleSaved = () => {
+  clearConfigCache()
+  load()
+}
+
 // ---------- 删除 ----------
 const deleteVisible = ref(false)
 const deletingId = ref<number | null>(null)
@@ -240,6 +247,7 @@ const openDelete = (row: SysConfig) => {
 const handleDelete = async () => {
   if (deletingId.value == null) return
   await configApi.remove(deletingId.value)
+  clearConfigCache()
   ElMessage.success('删除成功')
   await load()
 }

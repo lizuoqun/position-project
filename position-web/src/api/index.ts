@@ -24,6 +24,7 @@ import type {
   PermissionNode,
   SysPermission,
   PermissionSaveData,
+  PushTicket,
   PageResult,
   LoginLog,
   LoginLogQuery,
@@ -91,6 +92,17 @@ export const deviceReportApi = {
       PageResult<DeviceReportPoint>
     >
 }
+
+/** 单设备实时监控（SSE 推送） */
+export const pushApi = {
+  /** 申请一次性推送票据（EventSource 无法携带 Authorization 头，先换票再建连） */
+  createTicket: (deviceIds: number[]) =>
+    request.post('/push/ticket', { deviceIds }) as unknown as Promise<PushTicket>
+}
+
+/** SSE 位置推送地址：EventSource 不走 axios，需要裸路径（baseURL 同 axios） */
+export const pushStreamUrl = (ticket: string) =>
+  `/api/push/stream?ticket=${encodeURIComponent(ticket)}`
 
 /** 设备管理 */
 export const deviceApi = {
@@ -188,11 +200,11 @@ export const configApi = {
   update: (id: number, data: ConfigSaveData) => request.put(`/config/${id}`, data),
   /** 删除配置项 */
   remove: (id: number) => request.delete(`/config/${id}`),
-  /** 按配置键读取启用的配置值（登录用户即可） */
-  getValue: (configKey: string) =>
-    request.get(
-      `/config/value/${encodeURIComponent(configKey)}`
-    ) as unknown as Promise<ConfigValueVO>
+  /** 按配置键读取启用的配置值（登录用户即可）；silent 为 true 时失败不弹全局提示 */
+  getValue: (configKey: string, silent = false) =>
+    request.get(`/config/value/${encodeURIComponent(configKey)}`, {
+      silent
+    }) as unknown as Promise<ConfigValueVO>
 }
 
 /** 用户管理 */

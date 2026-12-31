@@ -60,6 +60,7 @@ public class DeviceLocationService {
 
     private final DeviceMapper deviceMapper;
     private final TdengineTrackService tdengineTrackService;
+    private final PositionPushService positionPushService;
     private final StringRedisTemplate stringRedisTemplate;
     private final ConfigService configService;
     private final IngestProperties ingestProperties;
@@ -245,6 +246,12 @@ public class DeviceLocationService {
             redisOk = true;
         } catch (Exception e) {
             log.error("更新 Redis 最新位置失败 deviceNo={}: {}", device.getDeviceNo(), e.getMessage());
+        }
+        // 实时推送（SSE）广播：失败不影响入库结果
+        try {
+            positionPushService.publish(device, latest);
+        } catch (Exception e) {
+            log.warn("广播设备实时位置失败 deviceNo={}: {}", device.getDeviceNo(), e.getMessage());
         }
         log.info("设备位置落库完成 deviceNo={}, points={}, latestTs={}, lng={}, lat={}, tdengine={}, mysqlSnapshot={}, redis={}",
                 device.getDeviceNo(), points.size(), latest.getTsMillis(),

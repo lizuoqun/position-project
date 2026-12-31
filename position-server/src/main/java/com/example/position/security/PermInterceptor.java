@@ -35,6 +35,8 @@ public class PermInterceptor implements HandlerInterceptor {
             "/auth/**",
             "/health",
             "/error",
+            // SSE 推送连接：EventSource 无法携带 Authorization 头，改由一次性票据在 Controller 内校验
+            "/push/stream",
             "/v3/api-docs/**",
             "/swagger-ui/**",
             "/swagger-ui.html",

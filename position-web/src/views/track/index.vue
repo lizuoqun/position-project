@@ -302,12 +302,20 @@ const renderTrack = () => {
 }
 
 // ---------- 查询与重置 ----------
-const queryTrack = async (params: { deviceId: number; startTime: string; endTime: string }) => {
+const queryTrack = async (params: {
+  deviceId: number
+  startTime: string
+  endTime: string
+  denoise: boolean
+  simplify: boolean
+}) => {
   loading.value = true
   try {
     const data = await deviceApi.track(params.deviceId, {
       startTime: params.startTime,
-      endTime: params.endTime
+      endTime: params.endTime,
+      denoise: params.denoise,
+      simplify: params.simplify
     })
     points.value = data || []
     queried.value = true

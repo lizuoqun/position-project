@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.example.position.common.BusinessException;
 import com.example.position.common.PageResult;
+import com.example.position.dto.DeviceLocationPoint;
 import com.example.position.dto.DeviceReportQuery;
 import com.example.position.dto.DeviceReportRequest;
 import com.example.position.entity.Device;
@@ -22,6 +23,7 @@ import org.springframework.util.StringUtils;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -37,11 +39,13 @@ public class DeviceReportService {
 
     /** 允许的上报时间提前量（避免误填未来时间） */
     private static final long MAX_FUTURE_MINUTES = 5;
+    private static final ZoneId BUSINESS_ZONE = ZoneId.of("Asia/Shanghai");
 
     private final DeviceReportMapper reportMapper;
     private final DeviceMapper deviceMapper;
     private final DeviceService deviceService;
     private final TdengineTrackService tdengineTrackService;
+    private final PositionPushService positionPushService;
 
     /**
      * 提交一次设备位置上报：
@@ -96,6 +100,17 @@ public class DeviceReportService {
                     .set(Device::getLastLat, lat)
                     .set(Device::getLastReportTime, reportTime)
                     .set(Device::getStatus, 1));
+            // 模拟上报同步广播实时位置，便于单设备监控页面联调
+            DeviceLocationPoint point = new DeviceLocationPoint();
+            point.setTsMillis(reportTime.atZone(BUSINESS_ZONE).toInstant().toEpochMilli());
+            point.setLng(lng);
+            point.setLat(lat);
+            point.setSpeed(speed);
+            point.setDirection(req.getDirection());
+            point.setAltitude(altitude);
+            point.setAccuracy(accuracy);
+            point.setBattery(req.getBattery());
+            positionPushService.publish(device, point);
         }
     }
 

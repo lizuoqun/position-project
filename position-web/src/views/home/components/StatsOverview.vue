@@ -42,6 +42,7 @@
 <script setup lang="ts">
 import { homeApi } from '@/api'
 import type { HomeStats } from '@/types'
+import { getConfigNumber } from '@/utils/config'
 import dayjs from '@/utils/dayjs'
 
 interface StatItem {
@@ -67,6 +68,28 @@ const loadStats = async () => {
   } finally {
     statsLoading.value = false
   }
+}
+
+/** 自动刷新间隔配置键（秒），0 表示不自动刷新，可在「系统管理 → 配置管理」实时调整 */
+const REFRESH_SECONDS_CONFIG_KEY = 'home.stats.refresh-seconds'
+const DEFAULT_REFRESH_SECONDS = 60
+
+let refreshTimer: ReturnType<typeof setInterval> | null = null
+let disposed = false
+
+const stopAutoRefresh = () => {
+  if (refreshTimer) {
+    clearInterval(refreshTimer)
+    refreshTimer = null
+  }
+}
+
+/** 定时刷新统计：间隔实时读取配置项，配置为 0 时不启动自动刷新 */
+const startAutoRefresh = async () => {
+  const seconds = await getConfigNumber(REFRESH_SECONDS_CONFIG_KEY, DEFAULT_REFRESH_SECONDS)
+  if (disposed || seconds <= 0) return
+  stopAutoRefresh()
+  refreshTimer = setInterval(loadStats, seconds * 1000)
 }
 
 const formatCount = (value?: number) => (value == null ? '--' : value.toLocaleString('zh-CN'))
@@ -105,5 +128,13 @@ const stats = computed<StatItem[]>(() => {
   ]
 })
 
-onMounted(loadStats)
+onMounted(() => {
+  loadStats()
+  startAutoRefresh()
+})
+
+onUnmounted(() => {
+  disposed = true
+  stopAutoRefresh()
+})
 </script>

@@ -20,4 +20,8 @@ export interface DeviceTrackPoint {
 export interface TrackQuery {
   startTime: string
   endTime: string
+  /** 是否对轨迹点做异常去噪，默认 true */
+  denoise?: boolean
+  /** 是否对轨迹点做抽稀，默认 true */
+  simplify?: boolean
 }

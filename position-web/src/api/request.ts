@@ -43,7 +43,9 @@ request.interceptors.response.use(
       }
       return Promise.reject(res)
     }
-    ElMessage.error(res.message || '请求失败')
+    if (!response.config.silent) {
+      ElMessage.error(res.message || '请求失败')
+    }
     return Promise.reject(res)
   },
   error => Promise.reject(error)

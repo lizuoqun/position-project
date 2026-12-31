@@ -190,6 +190,7 @@ push:
   sse:
     heartbeat-interval-ms: ${SSE_HEARTBEAT_INTERVAL_MS:15000}   # 心跳间隔, 防止连接被代理断开
     push-interval-ms: ${SSE_PUSH_INTERVAL_MS:1000}              # 位置推送节流间隔(高频上报聚合后推)
+    session-timeout-ms: ${SSE_SESSION_TIMEOUT_MS:1800000}       # 单条连接服务端超时(到期由前端换票重连)
 
 # ------------------------------
 # 字典缓存

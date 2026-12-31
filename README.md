@@ -13,7 +13,8 @@ position-project/
 │   ├── 02_tdengine_track.sql         # TDengine 时序库
 │   ├── 03_mysql_logical_delete.sql   # 旧库逻辑删除补列迁移脚本
 │   ├── 04_mysql_sys_config.sql       # 旧库系统参数配置表补齐脚本（sys_config + 内置配置）
-│   └── 05_mysql_rbac_perm.sql        # 旧库 RBAC 权限标识与角色授权迁移脚本（permCode）
+│   ├── 05_mysql_rbac_perm.sql        # 旧库 RBAC 权限标识与角色授权迁移脚本（permCode）
+│   └── 06_mysql_track_simplify_config.sql # 旧库轨迹抽稀/去噪参数配置补齐脚本（track.simplify.*）
 ├── deploy/                           # 部署与接入配置
 │   ├── docker-compose.yml            # 基础设施一键部署
 │   └── application.yml               # Spring Boot 配置样例
@@ -47,7 +48,7 @@ position-project/
 - 首页统计：`GET /api/home/stats`（设备总数、在线设备、今日上报、待处理告警；管理员统计全量，普通用户仅统计本人绑定设备与本人告警）
 - 基础设施：统一返回 `Result`、业务异常 `BusinessException`、全局异常处理 `GlobalExceptionHandler`
 - 操作日志：`@OperLog` 注解 + `OperLogAspect` AOP 切面，43 处 Controller 写操作自动记录到 `sys_oper_log`（敏感参数脱敏、记录耗时与成功/失败异常信息）
-- 系统参数配置：`sys_config` 表（配置键/配置值/值类型/分组/内置标识/状态）支持动态调整刷新间隔、登录失败锁定次数等内部参数；`GET/POST/PUT/DELETE /api/config` 管理端增删改查（仅超管，写操作记录操作日志），`GET /api/config/value/{configKey}` 登录用户按配置键读取启用值；内置配置键不可改、不可删，用户新增配置删除为逻辑删除；`ConfigService.getString/getInt/getBoolean` 供业务代码按配置键读取（本地缓存，写入即失效）；前端「系统管理 → 配置管理」页面
+- 系统参数配置：`sys_config` 表（配置键/配置值/值类型/分组/内置标识/状态）支持动态调整刷新间隔、登录失败锁定次数等内部参数；`GET/POST/PUT/DELETE /api/config` 管理端增删改查（仅超管，写操作记录操作日志），`GET /api/config/value/{configKey}` 登录用户按配置键读取启用值；内置配置键不可改、不可删，用户新增配置删除为逻辑删除；`ConfigService.getString/getInt/getDouble/getBoolean` 供业务代码按配置键读取（本地缓存，写入即失效）；前端「系统管理 → 配置管理」页面
 - 数据层：全库 18 张 MySQL 业务表统一使用 `deleted` 字段（0 正常 / 1 已删除）做逻辑删除，实体均标注 `@TableLogic`；关联表（`user_device`、`sys_user_role`、`sys_role_permission`）解绑为逻辑删除、重新绑定通过 `ON DUPLICATE KEY` 复用原记录；唯一索引字段（账号、手机号、设备编号、角色标识、字典类型/值、配置键）查重包含已删除记录；原生子查询统一补充 `deleted = 0`；旧库可执行 `sql/03_mysql_logical_delete.sql` 补列、`sql/04_mysql_sys_config.sql` 补配置表
 - 位置接入（M2）：由于当前部署的 **EMQX 5.5.1 开源版不含 Kafka 数据集成**（Kafka 桥接为企业版能力），由后端内置 Paho 客户端（`MqttIngestBridge`，订阅配置 `mqtt.*` 的 `device/+/location`，QoS 1，断线 5 秒重试）把报文按 `deviceNo` 作为 Key 转发到 Kafka 主题 `device-location`；`DeviceLocationListener`（批量监听、手动立即提交）调用 `DeviceLocationService` 完成 JSON 解析与校验（设备存在且未删除、未停用、`token` 与 `device.mqtt_token` 一致、仅 WGS84、经纬度/速度/方向/电量范围、上报时间超前 5 分钟/滞后 24 小时拦截），校验通过后批量写 TDengine 轨迹（`t_device_{id}`）、`device:latest:{deviceNo}` Hash 与 `device:online:{deviceNo}`（TTL 读取 `sys_config.device.offline-timeout-seconds`）、条件更新 MySQL 设备快照（乱序旧点只写轨迹不覆盖最新位置）；高频位置不写 `device_report`。Kafka 主题 `device-location`（3 分区）由 `deploy/docker-compose.yml` 的 `kafka-init` 自动创建
 

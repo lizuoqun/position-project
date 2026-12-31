@@ -2,8 +2,9 @@
   <el-dialog v-model="visible" title="导入设备" width="760px" destroy-on-close>
     <div class="rounded-lg bg-[#f8fafc] px-4 py-3.5">
       <p class="m-0 leading-relaxed text-[#334155]">
-        请按样例模板整理设备数据后上传，仅支持 .xlsx / .xls 文件，单次最多导入 1000 行。
-        导入完成后会返回成功、失败条数以及每条失败数据的失败原因。
+        请按样例模板整理设备数据后上传，仅支持 .xlsx / .xls 文件，单次最多导入 1000
+        行，单个文件不超过
+        {{ maxSizeMb }} MB。导入完成后会返回成功、失败条数以及每条失败数据的失败原因。
       </p>
       <el-button type="primary" plain class="mt-3" @click="downloadTemplate">
         下载样例模板
@@ -67,14 +68,25 @@ import { ElMessage, genFileId } from 'element-plus'
 import type { UploadInstance, UploadProps, UploadRawFile } from 'element-plus'
 import { deviceApi } from '@/api'
 import type { DeviceImportResult } from '@/types'
+import { getConfigNumber } from '@/utils/config'
 
 const visible = defineModel<boolean>({ required: true })
 const emit = defineEmits<{ success: [] }>()
+
+/** 文件大小上限配置键（单位 MB），可在「系统管理 → 配置管理」实时调整 */
+const MAX_SIZE_MB_CONFIG_KEY = 'system.upload.max-size-mb'
+const DEFAULT_MAX_SIZE_MB = 20
 
 const uploadRef = ref<UploadInstance>()
 const selectedFile = ref<File | null>(null)
 const importing = ref(false)
 const result = ref<DeviceImportResult | null>(null)
+const maxSizeMb = ref(DEFAULT_MAX_SIZE_MB)
+
+/** 打开弹框时实时读取大小上限，保证配置改完重新打开即生效 */
+const loadMaxSizeMb = async () => {
+  maxSizeMb.value = await getConfigNumber(MAX_SIZE_MB_CONFIG_KEY, DEFAULT_MAX_SIZE_MB)
+}
 
 const isExcel = (file: File) => /\.(xlsx|xls)$/i.test(file.name)
 
@@ -91,6 +103,12 @@ const handleFileChange: UploadProps['onChange'] = uploadFile => {
   const file = uploadFile.raw
   if (!file || !isExcel(file)) {
     ElMessage.warning('仅支持 .xlsx 或 .xls 格式的 Excel 文件')
+    uploadRef.value?.clearFiles()
+    selectedFile.value = null
+    return
+  }
+  if (file.size > maxSizeMb.value * 1024 * 1024) {
+    ElMessage.warning(`文件大小不能超过 ${maxSizeMb.value} MB`)
     uploadRef.value?.clearFiles()
     selectedFile.value = null
     return
@@ -132,7 +150,10 @@ const submitImport = async () => {
 }
 
 watch(visible, val => {
-  if (val) return
+  if (val) {
+    loadMaxSizeMb()
+    return
+  }
   selectedFile.value = null
   result.value = null
   uploadRef.value?.clearFiles()

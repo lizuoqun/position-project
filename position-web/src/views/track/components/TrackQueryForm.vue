@@ -87,6 +87,28 @@
           />
           <div class="mt-1.5 text-xs text-[#94a3b8]">可选范围：最长支持 31 天</div>
         </el-form-item>
+
+        <el-form-item label="轨迹处理">
+          <div class="flex w-full flex-col gap-2.5 rounded-lg bg-[#f8fafc] px-3 py-2.5">
+            <div class="flex items-center justify-between gap-3">
+              <div class="min-w-0">
+                <div class="text-xs text-[#334155]">异常去噪</div>
+                <div class="mt-0.5 truncate text-[11px] text-[#94a3b8]">
+                  剔除漂移、重复与静止抖动点
+                </div>
+              </div>
+              <el-switch v-model="denoiseEnabled" class="shrink-0" />
+            </div>
+            <div class="h-px bg-[#eef2f7]"></div>
+            <div class="flex items-center justify-between gap-3">
+              <div class="min-w-0">
+                <div class="text-xs text-[#334155]">轨迹抽稀</div>
+                <div class="mt-0.5 truncate text-[11px] text-[#94a3b8]">减少点数，保持轨迹形状</div>
+              </div>
+              <el-switch v-model="simplifyEnabled" class="shrink-0" />
+            </div>
+          </div>
+        </el-form-item>
       </el-form>
 
       <div class="flex gap-2">
@@ -162,7 +184,15 @@ const props = defineProps<{
   points: DeviceTrackPoint[]
 }>()
 const emit = defineEmits<{
-  query: [params: { deviceId: number; startTime: string; endTime: string }]
+  query: [
+    params: {
+      deviceId: number
+      startTime: string
+      endTime: string
+      denoise: boolean
+      simplify: boolean
+    }
+  ]
   reset: []
 }>()
 
@@ -310,6 +340,10 @@ const durationText = computed(() => {
   return restHour ? `${days} 天 ${restHour} 小时` : `${days} 天`
 })
 
+// ---------- 轨迹处理开关（默认开启，由后端按入参决定是否执行） ----------
+const denoiseEnabled = ref(true)
+const simplifyEnabled = ref(true)
+
 // ---------- 查询与重置 ----------
 const queryTrack = () => {
   if (!deviceId.value) {
@@ -329,7 +363,13 @@ const queryTrack = () => {
     ElMessage.warning(`回放时间段最长支持 ${MAX_RANGE_DAYS} 天`)
     return
   }
-  emit('query', { deviceId: deviceId.value, startTime, endTime })
+  emit('query', {
+    deviceId: deviceId.value,
+    startTime,
+    endTime,
+    denoise: denoiseEnabled.value,
+    simplify: simplifyEnabled.value
+  })
 }
 
 const resetTrack = () => {
