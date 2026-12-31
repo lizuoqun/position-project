@@ -1,5 +1,3 @@
-import { defineStore } from 'pinia'
-import { computed, reactive, ref, watch } from 'vue'
 import { deviceApi, geofenceApi } from '@/api'
 import { loadIcon } from '@/assets/icons'
 import type { DeviceMapPoint, Geofence } from '@/types'

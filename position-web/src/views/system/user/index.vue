@@ -81,7 +81,9 @@
               <el-switch
                 :model-value="row.status === 1"
                 :disabled="row.username === 'admin'"
-                @change="(val: string | number | boolean) => toggleStatus(row as SysUser, val as boolean)"
+                @change="
+                  (val: string | number | boolean) => toggleStatus(row as SysUser, val as boolean)
+                "
               />
             </template>
           </el-table-column>
@@ -100,11 +102,13 @@
               <span v-else class="text-[#cbd5e1]">未登录</span>
             </template>
           </el-table-column>
-          <el-table-column prop="createdAt" label="创建时间" width="160" align="center"/>
+          <el-table-column prop="createdAt" label="创建时间" width="160" align="center" />
           <el-table-column label="操作" width="220" fixed="right" align="center">
             <template #default="{ row }">
               <el-button link type="primary" @click="openDialog(row as SysUser)">编辑</el-button>
-              <el-button link type="warning" @click="openPasswordDialog(row as SysUser)">改密</el-button>
+              <el-button link type="warning" @click="openPasswordDialog(row as SysUser)"
+                >改密</el-button
+              >
               <el-button
                 v-if="row.username !== 'admin'"
                 link

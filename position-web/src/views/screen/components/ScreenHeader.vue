@@ -63,8 +63,13 @@ defineProps<{ now: string }>()
   animation: blink 2s ease-in-out infinite;
 }
 @keyframes blink {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.4; }
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.4;
+  }
 }
 
 .header-live {
@@ -79,8 +84,13 @@ defineProps<{ now: string }>()
   animation: live-pulse 1.5s ease-in-out infinite;
 }
 @keyframes live-pulse {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(245, 108, 108, 0.5); }
-  50% { box-shadow: 0 0 0 4px rgba(245, 108, 108, 0); }
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(245, 108, 108, 0.5);
+  }
+  50% {
+    box-shadow: 0 0 0 4px rgba(245, 108, 108, 0);
+  }
 }
 
 .header-title {
@@ -132,9 +142,13 @@ defineProps<{ now: string }>()
 }
 
 @media (max-width: 1200px) {
-  .header-title { font-size: 18px; }
+  .header-title {
+    font-size: 18px;
+  }
 }
 @media (max-width: 860px) {
-  .header-side { display: none; }
+  .header-side {
+    display: none;
+  }
 }
 </style>

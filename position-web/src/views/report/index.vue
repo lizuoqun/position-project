@@ -51,7 +51,7 @@
           </el-table-column>
           <el-table-column label="经纬度" width="200" align="center" show-overflow-tooltip>
             <template #default="{ row }">
-                {{ Number(row.lng).toFixed(6) }}，{{ Number(row.lat).toFixed(6) }}
+              {{ Number(row.lng).toFixed(6) }}，{{ Number(row.lat).toFixed(6) }}
             </template>
           </el-table-column>
           <el-table-column label="速度" width="110" align="right">

@@ -13,7 +13,10 @@
             {{ item.delta.startsWith('-') ? '' : '+' }}{{ item.delta }}
           </span>
         </div>
-        <div class="stat-value" :style="{ color: item.accent, textShadow: `0 0 16px ${item.accent}55` }">
+        <div
+          class="stat-value"
+          :style="{ color: item.accent, textShadow: `0 0 16px ${item.accent}55` }"
+        >
           {{ item.value.toLocaleString() }}
         </div>
         <div class="stat-unit">{{ item.unit }}</div>
@@ -85,9 +88,18 @@ const deltaClass = (delta: string) => {
   border-radius: 2px;
   font-family: 'Consolas', monospace;
 }
-.stat-delta.up { color: #67c23a; background: rgba(103, 194, 58, 0.15); }
-.stat-delta.down { color: #f56c6c; background: rgba(245, 108, 108, 0.15); }
-.stat-delta.flat { color: #909399; background: rgba(144, 147, 153, 0.15); }
+.stat-delta.up {
+  color: #67c23a;
+  background: rgba(103, 194, 58, 0.15);
+}
+.stat-delta.down {
+  color: #f56c6c;
+  background: rgba(245, 108, 108, 0.15);
+}
+.stat-delta.flat {
+  color: #909399;
+  background: rgba(144, 147, 153, 0.15);
+}
 
 .stat-value {
   font-size: 28px;

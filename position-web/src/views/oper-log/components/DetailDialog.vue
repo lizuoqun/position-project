@@ -1,11 +1,5 @@
 <template>
-  <el-dialog
-    :model-value="modelValue"
-    title="操作日志详情"
-    width="75%"
-    destroy-on-close
-    @update:model-value="val => emit('update:modelValue', val)"
-  >
+  <el-dialog v-model="visible" title="操作日志详情" width="75%" destroy-on-close>
     <template v-if="row">
       <el-descriptions :column="1" border>
         <el-descriptions-item label="日志 ID">{{ row.id }}</el-descriptions-item>
@@ -45,14 +39,12 @@
         <el-descriptions-item label="请求参数">
           <pre
             class="m-0 max-h-[220px] overflow-auto rounded-lg border border-[#eef2f7] bg-[#f8fafc] px-3 py-2.5 leading-[1.6] break-all whitespace-pre-wrap text-[#334155]"
-            >{{ formatJson(row.requestParam) }}</pre
-          >
+            >{{ formatJson(row.requestParam) }}</pre>
         </el-descriptions-item>
         <el-descriptions-item label="错误信息">
           <pre
             class="m-0 max-h-[220px] overflow-auto rounded-lg border border-[#fee2e2] bg-[#fef2f2] px-3 py-2.5 leading-[1.6] break-all whitespace-pre-wrap text-[#dc2626]"
-            >{{ row.errorMsg || '-' }}</pre
-          >
+            >{{ row.errorMsg || '-' }}</pre>
         </el-descriptions-item>
       </el-descriptions>
     </template>
@@ -63,13 +55,10 @@
 import type { OperLog } from '@/api'
 import { useOperLogStore } from '@/stores/operLog'
 
-defineProps<{
-  modelValue: boolean
-  row: OperLog | null
-}>()
+const visible = defineModel<boolean>({ required: true })
 
-const emit = defineEmits<{
-  (e: 'update:modelValue', val: boolean): void
+defineProps<{
+  row: OperLog | null
 }>()
 
 const store = useOperLogStore()

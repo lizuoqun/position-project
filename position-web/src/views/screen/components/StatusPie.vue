@@ -9,7 +9,6 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, onBeforeUnmount, ref, watch } from 'vue'
 import echarts from '@/utils/echarts'
 
 interface StatusItem {
@@ -107,17 +106,24 @@ onMounted(() => {
   })
 })
 
-watch(() => props.stats, val => chart?.setOption(optionOf(val)), { deep: true })
+watch(
+  () => props.stats,
+  val => chart?.setOption(optionOf(val)),
+  { deep: true }
+)
 watch(total, () => {
   chart?.setOption({
-    graphic: [
-      { type: 'text', style: { text: total.value.toLocaleString() } }
-    ]
+    graphic: [{ type: 'text', style: { text: total.value.toLocaleString() } }]
   })
 })
 </script>
 
 <style scoped>
-.chart-wrap { flex: 1 1 0; min-height: 0; }
-.chart-body { min-height: 0; }
+.chart-wrap {
+  flex: 1 1 0;
+  min-height: 0;
+}
+.chart-body {
+  min-height: 0;
+}
 </style>

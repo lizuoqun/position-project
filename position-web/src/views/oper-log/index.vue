@@ -87,7 +87,7 @@
             </template>
           </el-table-column>
           <el-table-column prop="description" label="描述" min-width="180" show-overflow-tooltip />
-          <el-table-column prop="method" label="请求方法"  min-width="220" show-overflow-tooltip />
+          <el-table-column prop="method" label="请求方法" min-width="220" show-overflow-tooltip />
           <el-table-column
             prop="requestUrl"
             label="请求地址"

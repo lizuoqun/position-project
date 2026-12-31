@@ -75,15 +75,24 @@
             <template #default="{ row }">
               <el-switch
                 :model-value="row.status === 1"
-                @change="(val: string | number | boolean) => toggleStatus(row as SysPermission, val as boolean)"
+                @change="
+                  (val: string | number | boolean) =>
+                    toggleStatus(row as SysPermission, val as boolean)
+                "
               />
             </template>
           </el-table-column>
           <el-table-column label="操作" width="240" fixed="right" align="center">
             <template #default="{ row }">
-              <el-button link type="primary" @click="openCreate(row as PermTreeNode)">子级</el-button>
-              <el-button link type="primary" @click="openEdit(row as SysPermission)">编辑</el-button>
-              <el-button link type="danger" @click="openDelete(row as SysPermission)">删除</el-button>
+              <el-button link type="primary" @click="openCreate(row as PermTreeNode)"
+                >子级</el-button
+              >
+              <el-button link type="primary" @click="openEdit(row as SysPermission)"
+                >编辑</el-button
+              >
+              <el-button link type="danger" @click="openDelete(row as SysPermission)"
+                >删除</el-button
+              >
             </template>
           </el-table-column>
         </el-table>

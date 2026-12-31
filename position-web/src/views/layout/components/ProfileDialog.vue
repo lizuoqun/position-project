@@ -1,5 +1,5 @@
 <template>
-  <el-dialog v-model="dialogVisible" title="个人中心" width="720px" destroy-on-close>
+  <el-dialog v-model="visible" title="个人中心" width="720px" destroy-on-close>
     <div v-loading="loading" class="min-h-[190px]">
       <!-- 头部信息卡片 -->
       <div
@@ -67,7 +67,7 @@
         <el-button :disabled="saving" @click="cancelEdit">取消</el-button>
         <el-button type="primary" :loading="saving" @click="save">保存</el-button>
       </template>
-      <el-button v-else @click="dialogVisible = false">关闭</el-button>
+      <el-button v-else @click="visible = false">关闭</el-button>
     </template>
   </el-dialog>
 </template>
@@ -81,13 +81,7 @@ import AvatarUpload from '@/components/AvatarUpload.vue'
 import { userApi, type SysUser } from '@/api'
 import { useUserStore } from '@/stores/user'
 
-const props = defineProps<{ visible: boolean }>()
-const emit = defineEmits<{ 'update:visible': [value: boolean] }>()
-
-const dialogVisible = computed({
-  get: () => props.visible,
-  set: (value: boolean) => emit('update:visible', value)
-})
+const visible = defineModel<boolean>({ required: true })
 
 const userStore = useUserStore()
 
@@ -199,14 +193,11 @@ const save = async () => {
   }
 }
 
-watch(
-  () => props.visible,
-  visible => {
-    if (visible) {
-      loadProfile()
-    } else {
-      editing.value = false
-    }
+watch(visible, value => {
+  if (value) {
+    loadProfile()
+  } else {
+    editing.value = false
   }
-)
+})
 </script>

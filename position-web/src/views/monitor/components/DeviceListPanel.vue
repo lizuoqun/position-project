@@ -68,7 +68,6 @@ import type { DeviceMapPoint } from '@/types'
 
 const emit = defineEmits<{ focus: [point: DeviceMapPoint] }>()
 const store = useMonitorStore()
-const { keyword, loading, lastUpdated, filteredPoints, points } =
-  storeToRefs(store)
+const { keyword, loading, lastUpdated, filteredPoints, points } = storeToRefs(store)
 const { iconUri, statusMeta, shortTime } = store
 </script>

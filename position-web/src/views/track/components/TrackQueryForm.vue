@@ -85,9 +85,7 @@
             @calendar-change="handleCalendarChange"
             @visible-change="handleVisibleChange"
           />
-          <div class="mt-1.5 text-xs text-[#94a3b8]">
-            可选范围：最长支持 31 天
-          </div>
+          <div class="mt-1.5 text-xs text-[#94a3b8]">可选范围：最长支持 31 天</div>
         </el-form-item>
       </el-form>
 

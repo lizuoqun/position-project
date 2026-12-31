@@ -1,5 +1,3 @@
-import { defineStore } from 'pinia'
-import { reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { userApi } from '@/api'
 import type { SysUser, UserQuery } from '@/types'

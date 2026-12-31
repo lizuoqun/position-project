@@ -9,7 +9,6 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, onBeforeUnmount, ref, watch } from 'vue'
 import echarts from '@/utils/echarts'
 
 interface TrendPoint {
@@ -57,7 +56,12 @@ const optionOf = (data: TrendPoint[]) => ({
       symbolSize: 5,
       showSymbol: false,
       emphasis: { focus: 'series', scale: 2 },
-      lineStyle: { color: '#38bdf8', width: 2, shadowColor: 'rgba(56, 189, 248, 0.6)', shadowBlur: 8 },
+      lineStyle: {
+        color: '#38bdf8',
+        width: 2,
+        shadowColor: 'rgba(56, 189, 248, 0.6)',
+        shadowBlur: 8
+      },
       itemStyle: { color: '#38bdf8' },
       areaStyle: {
         color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
@@ -85,7 +89,11 @@ onMounted(() => {
   })
 })
 
-watch(() => props.trend, val => chart?.setOption(optionOf(val)), { deep: true })
+watch(
+  () => props.trend,
+  val => chart?.setOption(optionOf(val)),
+  { deep: true }
+)
 </script>
 
 <style scoped>

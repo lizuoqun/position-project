@@ -1,5 +1,3 @@
-import { defineStore } from 'pinia'
-import { computed, ref } from 'vue'
 import type { UserInfo } from '@/types'
 
 const TOKEN_KEY = 'token'

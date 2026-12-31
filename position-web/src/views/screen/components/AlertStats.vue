@@ -9,7 +9,6 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, onBeforeUnmount, ref, watch } from 'vue'
 import echarts from '@/utils/echarts'
 
 interface AlertItem {
@@ -81,10 +80,19 @@ onMounted(() => {
   })
 })
 
-watch(() => props.alerts, val => chart?.setOption(optionOf(val)), { deep: true })
+watch(
+  () => props.alerts,
+  val => chart?.setOption(optionOf(val)),
+  { deep: true }
+)
 </script>
 
 <style scoped>
-.chart-wrap { flex: 1 1 0; min-height: 0; }
-.chart-body { min-height: 0; }
+.chart-wrap {
+  flex: 1 1 0;
+  min-height: 0;
+}
+.chart-body {
+  min-height: 0;
+}
 </style>

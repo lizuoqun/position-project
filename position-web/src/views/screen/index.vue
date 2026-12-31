@@ -114,8 +114,7 @@ onUnmounted(() => {
   overflow: hidden;
   background:
     radial-gradient(900px 420px at 50% -10%, rgba(37, 99, 235, 0.35), transparent 65%),
-    radial-gradient(700px 420px at 100% 100%, rgba(6, 182, 212, 0.18), transparent 60%),
-    #06111f;
+    radial-gradient(700px 420px at 100% 100%, rgba(6, 182, 212, 0.18), transparent 60%), #06111f;
   padding: 12px 16px 16px;
   color: #cfe6ff;
 }
@@ -137,9 +136,18 @@ onUnmounted(() => {
 }
 
 /* flex-grow 比例类 — 控制同一列内组件高度分配 */
-.col-grow-1 { flex: 1 1 0; min-height: 0; }
-.col-grow-15 { flex: 1.5 1 0; min-height: 0; }
-.col-grow-2 { flex: 2 1 0; min-height: 0; }
+.col-grow-1 {
+  flex: 1 1 0;
+  min-height: 0;
+}
+.col-grow-15 {
+  flex: 1.5 1 0;
+  min-height: 0;
+}
+.col-grow-2 {
+  flex: 2 1 0;
+  min-height: 0;
+}
 
 .screen-map {
   min-height: 0;
@@ -167,8 +175,7 @@ onUnmounted(() => {
   display: flex;
   flex-direction: column;
   min-height: 0;
-  background:
-    linear-gradient(180deg, rgba(12, 42, 78, 0.8) 0%, rgba(6, 25, 50, 0.7) 100%);
+  background: linear-gradient(180deg, rgba(12, 42, 78, 0.8) 0%, rgba(6, 25, 50, 0.7) 100%);
   border: 1px solid rgba(56, 189, 248, 0.2);
   border-radius: 2px;
   position: relative;
@@ -188,11 +195,13 @@ onUnmounted(() => {
   z-index: 3;
 }
 .screen-root .panel::before {
-  top: -1px; left: -1px;
+  top: -1px;
+  left: -1px;
   border-width: 1px 0 0 1px;
 }
 .screen-root .panel::after {
-  bottom: -1px; right: -1px;
+  bottom: -1px;
+  right: -1px;
   border-width: 0 1px 1px 0;
 }
 

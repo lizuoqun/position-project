@@ -29,10 +29,7 @@ export interface TrackPlayerInstance {
   setSpeed: (speed: number, debounceTimeout?: number) => void
   setProgress: (progress: number) => void
   on: {
-    (
-      type: 'progress',
-      fn: (progress: number, latlng: L.LatLng, trackIndex: number) => void
-    ): void
+    (type: 'progress', fn: (progress: number, latlng: L.LatLng, trackIndex: number) => void): void
     (type: 'start' | 'pause' | 'finished', fn: () => void): void
   }
   marker?: L.Marker

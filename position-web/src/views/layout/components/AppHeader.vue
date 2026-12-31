@@ -70,7 +70,7 @@
     </div>
   </header>
 
-  <ProfileDialog v-model:visible="profileVisible" />
+  <ProfileDialog v-model="profileVisible" />
 </template>
 
 <script setup lang="ts">

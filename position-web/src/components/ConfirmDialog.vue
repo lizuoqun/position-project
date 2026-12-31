@@ -1,24 +1,39 @@
 <template>
   <el-dialog
-    :model-value="modelValue"
+    v-model="visible"
     :title="null"
     :width="420"
     :close-on-click-modal="false"
     :show-close="false"
     :center="false"
     destroy-on-close
-    @update:model-value="val => emit('update:modelValue', val)"
   >
     <div class="confirm-body">
       <div class="confirm-icon" :class="`icon-${type}`">
-        <svg v-if="type === 'warning'" viewBox="0 0 24 24" width="24" height="24" fill="currentColor">
+        <svg
+          v-if="type === 'warning'"
+          viewBox="0 0 24 24"
+          width="24"
+          height="24"
+          fill="currentColor"
+        >
           <path d="M12 2L1 21h22L12 2zm0 4l8.5 14H3.5L12 6zm-1 5v4h2v-4h-2zm0 5v2h2v-2h-2z" />
         </svg>
-        <svg v-else-if="type === 'danger'" viewBox="0 0 24 24" width="24" height="24" fill="currentColor">
-          <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10 10-4.5 10-10S17.5 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z" />
+        <svg
+          v-else-if="type === 'danger'"
+          viewBox="0 0 24 24"
+          width="24"
+          height="24"
+          fill="currentColor"
+        >
+          <path
+            d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10 10-4.5 10-10S17.5 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"
+          />
         </svg>
         <svg v-else viewBox="0 0 24 24" width="24" height="24" fill="currentColor">
-          <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10 10-4.5 10-10S17.5 2 12 2zm-2 15l-5-5 1.4-1.4L10 14.2l7.6-7.6L19 8l-9 9z" />
+          <path
+            d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10 10-4.5 10-10S17.5 2 12 2zm-2 15l-5-5 1.4-1.4L10 14.2l7.6-7.6L19 8l-9 9z"
+          />
         </svg>
       </div>
       <div class="confirm-text">
@@ -39,9 +54,10 @@
 <script setup lang="ts">
 type ConfirmType = 'warning' | 'danger' | 'info'
 
+const visible = defineModel<boolean>({ required: true })
+
 withDefaults(
   defineProps<{
-    modelValue: boolean
     title: string
     desc?: string
     type?: ConfirmType
@@ -49,6 +65,7 @@ withDefaults(
     cancelText?: string
   }>(),
   {
+    desc: '',
     type: 'warning',
     confirmText: '确认',
     cancelText: '取消'
@@ -56,7 +73,6 @@ withDefaults(
 )
 
 const emit = defineEmits<{
-  (e: 'update:modelValue', val: boolean): void
   (e: 'confirm'): void
 }>()
 
@@ -65,10 +81,12 @@ const confirmType = (type: ConfirmType) => {
   return 'primary'
 }
 
-const handleCancel = () => emit('update:modelValue', false)
+const handleCancel = () => {
+  visible.value = false
+}
 const handleConfirm = () => {
   emit('confirm')
-  emit('update:modelValue', false)
+  visible.value = false
 }
 </script>
 
