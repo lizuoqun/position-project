@@ -3,6 +3,7 @@ package com.example.position.service;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.example.position.alert.AlertRuleCache;
 import com.example.position.common.BusinessException;
 import com.example.position.common.PageResult;
 import com.example.position.dto.AlertRuleQuery;
@@ -34,6 +35,7 @@ public class AlertRuleService {
 
     private final AlertRuleMapper ruleMapper;
     private final SysUserMapper userMapper;
+    private final AlertRuleCache alertRuleCache;
 
     /** 分页查询告警规则（普通用户仅本人规则，忽略前端传入的 userId） */
     public PageResult<AlertRuleVO> pageRules(AlertRuleQuery query, DataScope scope) {
@@ -109,6 +111,7 @@ public class AlertRuleService {
             entity.setNoticeWay(noticeWay);
             entity.setStatus(status);
             ruleMapper.insert(entity);
+            alertRuleCache.invalidate();
             return;
         }
 
@@ -123,12 +126,14 @@ public class AlertRuleService {
                 .set(AlertRule::getDeviceIds, deviceIds)
                 .set(AlertRule::getNoticeWay, noticeWay)
                 .set(AlertRule::getStatus, status));
+        alertRuleCache.invalidate();
     }
 
     /** 删除告警规则（同时解除告警记录对该规则的引用） */
     public void deleteRule(Long id, DataScope scope) {
         requireOwnedRule(id, scope);
         ruleMapper.deleteById(id);
+        alertRuleCache.invalidate();
     }
 
     /** 启用/停用告警规则 */
@@ -140,6 +145,7 @@ public class AlertRuleService {
         ruleMapper.update(null, new LambdaUpdateWrapper<AlertRule>()
                 .eq(AlertRule::getId, id)
                 .set(AlertRule::getStatus, status));
+        alertRuleCache.invalidate();
     }
 
     // ------------------------------------------------------------------

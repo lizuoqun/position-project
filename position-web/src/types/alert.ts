@@ -58,8 +58,12 @@ export interface AlertRecord {
   handleStatus: number
   handleUser?: number
   handleUserName?: string
+  /** 处理信息（处理人填写的说明） */
+  handleRemark?: string
   handleTime?: string
   alertTime?: string
+  /** 恢复时间，为空表示仍未恢复 */
+  recoverTime?: string
 }
 
 export interface AlertRecordQuery {
@@ -78,4 +82,6 @@ export interface AlertRecordQuery {
 export interface AlertHandleData {
   ids: number[]
   handleStatus: number
+  /** 处理信息（处理说明） */
+  handleRemark?: string
 }

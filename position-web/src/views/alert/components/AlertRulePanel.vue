@@ -62,7 +62,6 @@
             width="70"
             align="center"
           />
-          <el-table-column prop="id" label="ID" width="70" align="center" />
           <el-table-column prop="ruleName" label="规则名称" min-width="150" show-overflow-tooltip />
           <el-table-column prop="alertType" label="告警类型" width="110" align="center">
             <template #default="{ row }">
@@ -90,14 +89,18 @@
               <el-switch
                 :model-value="row.status === 1"
                 :loading="ruleStatusLoadingId === row.id"
-                @change="(val: boolean | string | number) => changeRuleStatus(row, val)"
+                @change="
+                  (val: boolean | string | number) => changeRuleStatus(row as AlertRule, val)
+                "
               />
             </template>
           </el-table-column>
           <el-table-column label="操作" width="130" fixed="right" align="center">
             <template #default="{ row }">
-              <el-button link type="primary" @click="openRuleDialog(row)">编辑</el-button>
-              <el-button link type="danger" @click="openDelete(row)">删除</el-button>
+              <el-button link type="primary" @click="openRuleDialog(row as AlertRule)"
+                >编辑</el-button
+              >
+              <el-button link type="danger" @click="openDelete(row as AlertRule)">删除</el-button>
             </template>
           </el-table-column>
         </el-table>

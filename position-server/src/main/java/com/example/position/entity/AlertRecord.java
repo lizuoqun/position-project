@@ -42,9 +42,15 @@ public class AlertRecord {
 
     private Long handleUser;
 
+    /** 处理信息（处理人填写的说明） */
+    private String handleRemark;
+
     private LocalDateTime handleTime;
 
     private LocalDateTime alertTime;
+
+    /** 恢复时间（告警条件解除时回填，为空表示仍未恢复） */
+    private LocalDateTime recoverTime;
 
     @TableLogic
     private Integer deleted;

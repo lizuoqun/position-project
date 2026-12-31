@@ -36,6 +36,27 @@
     </div>
 
     <div class="flex items-center">
+      <!-- 站内信：点击在按钮下方展开内容块（内容暂未接入，先留空） -->
+      <el-popover
+        trigger="click"
+        placement="bottom-end"
+        :width="320"
+        :show-arrow="false"
+        :offset="10"
+        popper-style="padding: 0; border-radius: 12px; overflow: hidden"
+      >
+        <template #reference>
+          <button
+            class="mr-1.5 flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border-none bg-transparent text-[#64748b] transition-colors duration-[0.18s] hover:bg-[#f1f5f9] hover:text-[#2563eb]"
+            type="button"
+            title="站内信"
+          >
+            <el-icon :size="18"><Message /></el-icon>
+          </button>
+        </template>
+        <div class="h-[240px] w-[320px] bg-white"></div>
+      </el-popover>
+
       <el-dropdown trigger="click" @command="handleCommand">
         <div
           class="flex cursor-pointer items-center gap-2.5 rounded-[10px] px-2.5 py-1.5 transition-colors duration-[0.18s] hover:bg-[#f1f5f9]"

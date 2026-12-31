@@ -3,6 +3,7 @@ package com.example.position.service;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.example.position.alert.AlertEvaluateService;
 import com.example.position.common.BusinessException;
 import com.example.position.common.PageResult;
 import com.example.position.dto.DeviceLocationPoint;
@@ -16,6 +17,7 @@ import com.example.position.security.DataScope;
 import com.example.position.vo.DeviceReportPointVO;
 import com.example.position.vo.DeviceReportVO;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -33,6 +35,7 @@ import java.util.stream.Collectors;
 /**
  * 设备位置上报服务：模拟设备上报实时位置，入库并刷新设备最新位置快照
  */
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class DeviceReportService {
@@ -46,6 +49,7 @@ public class DeviceReportService {
     private final DeviceService deviceService;
     private final TdengineTrackService tdengineTrackService;
     private final PositionPushService positionPushService;
+    private final AlertEvaluateService alertEvaluateService;
 
     /**
      * 提交一次设备位置上报：
@@ -111,6 +115,12 @@ public class DeviceReportService {
             point.setAccuracy(accuracy);
             point.setBattery(req.getBattery());
             positionPushService.publish(device, point);
+            // 告警评估（超速/低电量）：与 MQTT 上报链路保持一致，失败不影响本次上报
+            try {
+                alertEvaluateService.evaluate(device, point);
+            } catch (Exception e) {
+                log.warn("告警评估失败 deviceNo={}: {}", device.getDeviceNo(), e.getMessage());
+            }
         }
     }
 

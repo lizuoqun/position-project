@@ -43,7 +43,7 @@
           class="w-full!"
           controls-position="right"
         />
-        <span class="ml-3 text-[#94a3b8]">超速 km/h 或低电量 %，可留空</span>
+        <span class="ml-3 text-[#94a3b8]">{{ thresholdHint }}</span>
       </el-form-item>
       <el-form-item label="设备范围" prop="deviceScope">
         <el-radio-group v-model="ruleForm.deviceScope">
@@ -124,6 +124,15 @@ const ruleForm = reactive<AlertRuleSaveData>({
 })
 const selectedDeviceIds = ref<number[]>([])
 const selectedNoticeWays = ref<string[]>([])
+
+/** 阈值单位随告警类型变化：离线/静止超时为分钟 */
+const thresholdHint = computed(() => {
+  if (ruleForm.alertType === 1) return '离线时长 分钟，可留空'
+  if (ruleForm.alertType === 2) return '超速 km/h，可留空'
+  if (ruleForm.alertType === 4) return '连续静止时长 分钟，可留空'
+  if (ruleForm.alertType === 5) return '低电量 %，可留空'
+  return '按告警类型填写阈值，可留空'
+})
 
 const rules = {
   ruleName: [{ required: true, message: '请输入规则名称', trigger: 'blur' }],

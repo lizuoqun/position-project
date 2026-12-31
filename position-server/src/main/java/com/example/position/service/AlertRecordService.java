@@ -114,12 +114,14 @@ public class AlertRecordService {
             requireAccessibleRecord(id, scope);
         }
         LocalDateTime now = LocalDateTime.now();
+        String handleRemark = trimToNull(req.getHandleRemark());
         int updated = 0;
         for (Long id : ids) {
             LambdaUpdateWrapper<AlertRecord> update = new LambdaUpdateWrapper<AlertRecord>()
                     .eq(AlertRecord::getId, id)
                     .set(AlertRecord::getHandleStatus, handleStatus)
                     .set(AlertRecord::getHandleUser, currentUserId)
+                    .set(AlertRecord::getHandleRemark, handleRemark)
                     .set(AlertRecord::getHandleTime, now);
             if (scope != null && !scope.admin()) {
                 update.eq(AlertRecord::getUserId, scope.userId());
@@ -193,8 +195,10 @@ public class AlertRecordService {
         vo.setHandleStatus(r.getHandleStatus());
         vo.setHandleUser(r.getHandleUser());
         vo.setHandleUserName(r.getHandleUser() == null ? null : userNames.get(r.getHandleUser()));
+        vo.setHandleRemark(r.getHandleRemark());
         vo.setHandleTime(r.getHandleTime());
         vo.setAlertTime(r.getAlertTime());
+        vo.setRecoverTime(r.getRecoverTime());
         return vo;
     }
 

@@ -384,7 +384,9 @@ CREATE TABLE `alert_record` (
   `handle_status`  TINYINT       NOT NULL DEFAULT 0      COMMENT '处理状态: 0未处理 1已处理 2已忽略',
   `handle_user`    BIGINT        DEFAULT NULL            COMMENT '处理人ID',
   `handle_time`    DATETIME      DEFAULT NULL            COMMENT '处理时间',
+  `handle_remark`  VARCHAR(200)  DEFAULT NULL            COMMENT '处理信息(处理人填写)',
   `alert_time`     DATETIME      NOT NULL                COMMENT '告警发生时间',
+  `recover_time`   DATETIME      DEFAULT NULL            COMMENT '恢复时间(告警条件解除时回填)',
   `deleted`        TINYINT       NOT NULL DEFAULT 0      COMMENT '逻辑删除: 0否 1是',
   PRIMARY KEY (`id`),
   KEY `idx_user` (`user_id`),
@@ -568,7 +570,11 @@ INSERT INTO `sys_config` (`id`, `config_key`, `config_name`, `config_value`, `va
   (14, 'track.simplify.duplicate-distance-meters', '重复点判定距离(米)', '1',   'NUMBER', '轨迹回放', 1, '与上一点距离小于该值且在时间窗口内视为重复上报'),
   (15, 'track.simplify.duplicate-seconds',       '重复点判定时间窗口(秒)', '60', 'NUMBER', '轨迹回放', 1, '与重复点判定距离配合使用'),
   (16, 'track.simplify.stationary-speed-kmh',    '静止判定速度(km/h)',   '3',   'NUMBER', '轨迹回放', 1, '速度低于该值且停留在簇半径内的连续点仅保留首末'),
-  (17, 'track.simplify.stationary-radius-meters', '静止点簇半径(米)',    '20',  'NUMBER', '轨迹回放', 1, '判定为同一静止点簇的空间半径');
+  (17, 'track.simplify.stationary-radius-meters', '静止点簇半径(米)',    '20',  'NUMBER', '轨迹回放', 1, '判定为同一静止点簇的空间半径'),
+  (18, 'alert.offline-scan-seconds',              '离线告警扫描间隔(秒)', '60',  'NUMBER', '告警',     1, '离线告警定时扫描间隔, 过小会增加数据库压力'),
+  (19, 'alert.stationary-speed-kmh',              '静止告警判定速度(km/h)', '3', 'NUMBER', '告警',    1, '上报速度不高于该值视为静止, 连续静止时长达到规则阈值即告警'),
+  (20, 'alert.cooldown-seconds',                  '告警冷却时长(秒)',     '300', 'NUMBER', '告警',     1, '告警恢复后该时长内再次命中同一规则不重复告警, 避免频繁抖动刷屏'),
+  (21, 'alert.rule-cache-refresh-seconds',        '告警规则缓存刷新间隔(秒)', '60', 'NUMBER', '告警', 1, '告警规则内存缓存刷新间隔, 规则增删改时会立即失效重建');
 
 -- ============================================================
 -- 完

@@ -87,10 +87,9 @@
       >
         <span class="text-[#64748b]"> 已选 {{ selectedRecords.length }} 条 </span>
         <div class="flex items-center gap-2">
-          <el-button type="success" :disabled="!selectedRecords.length" @click="batchHandle(1)"
+          <el-button type="success" :disabled="!selectedRecords.length" @click="batchHandle()"
             >标记已处理</el-button
           >
-          <el-button :disabled="!selectedRecords.length" @click="batchHandle(2)">忽略</el-button>
         </div>
       </div>
       <div class="min-h-0 flex-1 px-[18px] py-3">
@@ -110,8 +109,7 @@
             width="70"
             align="center"
           />
-          <el-table-column prop="id" label="ID" width="70" align="center" />
-          <el-table-column prop="deviceName" label="设备" min-width="140" show-overflow-tooltip>
+          <el-table-column prop="deviceName" label="设备" width="140" show-overflow-tooltip>
             <template #default="{ row }">
               <span class="font-medium text-[#0f172a]">{{
                 row.deviceName || row.deviceNo || '-'
@@ -121,7 +119,7 @@
               </div>
             </template>
           </el-table-column>
-          <el-table-column prop="alertType" label="告警类型" width="110" align="center">
+          <el-table-column prop="alertType" label="告警类型" width="80" align="center">
             <template #default="{ row }">
               <el-tag :type="alertTypeTag(row.alertType)" effect="light">
                 {{ alertTypeLabel(row.alertType) }}
@@ -135,12 +133,16 @@
             show-overflow-tooltip
           />
           <el-table-column prop="userName" label="所属用户" width="110" />
-          <el-table-column prop="alertTime" label="告警时间" width="165">
+          <el-table-column label="时间信息" width="250">
             <template #default="{ row }">
-              <span class="text-[#94a3b8]">{{ formatTime(row.alertTime) }}</span>
+              <div class="text-[#475569]">告警时间：{{ formatTime(row.alertTime) }}</div>
+              <div v-if="row.recoverTime" class="mt-0.5 text-[#475569]">
+                恢复时间：{{ formatTime(row.recoverTime) }}
+              </div>
+              <el-tag v-else type="danger" effect="light" class="mt-0.5">未恢复</el-tag>
             </template>
           </el-table-column>
-          <el-table-column prop="handleStatus" label="处理状态" width="100" align="center">
+          <el-table-column prop="handleStatus" label="处理状态" width="80" align="center">
             <template #default="{ row }">
               <el-tag :type="handleStatusTag(row.handleStatus)" effect="light">
                 {{ handleStatusLabel(row.handleStatus) }}
@@ -149,22 +151,26 @@
           </el-table-column>
           <el-table-column label="处理信息" min-width="160">
             <template #default="{ row }">
-              <span v-if="row.handleStatus !== 0" class="text-[#475569]">
-                {{ row.handleUserName || '-' }} · {{ formatTime(row.handleTime) }}
-              </span>
+              <template v-if="row.handleStatus !== 0">
+                <div class="text-[#475569]">处理人：{{ row.handleUserName || '-' }}</div>
+                <div>处理时间：{{ formatTime(row.handleTime) }}</div>
+                <div v-if="row.handleRemark" class="mt-0.5 text-[#94a3b8]">
+                  处理备注：{{ row.handleRemark }}
+                </div>
+              </template>
               <span v-else class="text-[#cbd5e1]">-</span>
             </template>
           </el-table-column>
-          <el-table-column label="操作" width="170" fixed="right" align="center">
+          <el-table-column label="操作" width="100" fixed="right" align="center">
             <template #default="{ row }">
-              <template v-if="row.handleStatus === 0">
-                <el-button link type="success" @click="handleOne(row, 1)">处理</el-button>
-                <el-button link @click="handleOne(row, 2)">忽略</el-button>
-              </template>
-              <el-button v-else link @click="handleOne(row, row.handleStatus === 1 ? 2 : 1)">{{
-                row.handleStatus === 1 ? '改为忽略' : '改为已处理'
-              }}</el-button>
-              <el-button link type="danger" @click="openDelete(row)">删除</el-button>
+              <el-button
+                v-if="row.handleStatus === 0"
+                link
+                type="success"
+                @click="openHandle(row as AlertRecord)"
+                >处理</el-button
+              >
+              <span v-else class="text-[#cbd5e1]">-</span>
             </template>
           </el-table-column>
         </el-table>
@@ -183,13 +189,12 @@
       </div>
     </section>
 
-    <!-- 删除确认 -->
-    <ConfirmDialog
-      v-model="deleteVisible"
-      title="确认删除该告警？"
-      desc="删除后无法恢复该告警记录"
-      type="danger"
-      @confirm="handleDelete"
+    <!-- 处理确认：填写处理信息（单条/批量共用） -->
+    <AlertHandleDialog
+      v-model="handleVisible"
+      :record="handlingRecord"
+      :count="handlingIds.length"
+      @submit="submitHandle"
     />
   </div>
 </template>
@@ -208,8 +213,7 @@ import {
   handleStatusLabel,
   handleStatusTag
 } from '../alertMeta'
-import ConfirmDialog from '@/components/ConfirmDialog.vue'
-
+import AlertHandleDialog from './AlertHandleDialog.vue'
 const deviceOptions = ref<{ id: number; label: string }[]>([])
 
 const loadDevices = async () => {
@@ -278,42 +282,36 @@ const onRecordSelectionChange = (rows: AlertRecord[]) => {
   selectedRecords.value = rows
 }
 
-const doHandle = async (ids: number[], status: number) => {
-  const payload: AlertHandleData = { ids, handleStatus: status }
+const doHandle = async (ids: number[], remark?: string) => {
+  const payload: AlertHandleData = { ids, handleStatus: 1, handleRemark: remark }
   const count = await alertRecordApi.handle(payload)
-  ElMessage.success(`${status === 1 ? '已标记处理' : '已忽略'} ${count || ids.length} 条告警`)
+  ElMessage.success(`已标记处理 ${count || ids.length} 条告警`)
   fetchRecords()
 }
-const batchHandle = (status: number) => {
+/** 处理告警：先弹框填写处理信息再提交（单条与批量共用） */
+const handleVisible = ref(false)
+const handlingRecord = ref<AlertRecord | null>(null)
+const handlingIds = ref<number[]>([])
+const openHandle = (row: AlertRecord) => {
+  handlingRecord.value = row
+  handlingIds.value = [row.id]
+  handleVisible.value = true
+}
+const batchHandle = () => {
   const ids = selectedRecords.value.map(r => r.id)
   if (!ids.length) return
-  doHandle(ids, status)
+  handlingRecord.value = null
+  handlingIds.value = ids
+  handleVisible.value = true
 }
-const handleOne = (row: AlertRecord, status: number) => {
-  doHandle([row.id], status)
-}
-const removeRecord = async (id: number) => {
-  await alertRecordApi.remove(id)
-  ElMessage.success('删除成功')
-  if (recordList.value.length === 1 && recordPageNum.value > 1) {
-    recordPageNum.value -= 1
-  }
-  fetchRecords()
+const submitHandle = async (remark: string) => {
+  if (!handlingIds.value.length) return
+  await doHandle(handlingIds.value, remark)
+  handleVisible.value = false
 }
 
 onMounted(async () => {
   await loadDevices()
   fetchRecords()
 })
-
-// ---------- 删除 ----------
-const deleteVisible = ref(false)
-const deletingId = ref<number | null>(null)
-const openDelete = (row: AlertRecord) => {
-  deletingId.value = row.id
-  deleteVisible.value = true
-}
-const handleDelete = () => {
-  if (deletingId.value != null) removeRecord(deletingId.value)
-}
 </script>

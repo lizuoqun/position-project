@@ -28,6 +28,10 @@ public class AlertRecordVO {
     private Integer handleStatus;
     private Long handleUser;
     private String handleUserName;
+    /** 处理信息（处理人填写的说明） */
+    private String handleRemark;
     private LocalDateTime handleTime;
     private LocalDateTime alertTime;
+    /** 恢复时间（为空表示仍未恢复） */
+    private LocalDateTime recoverTime;
 }

@@ -2,6 +2,7 @@ package com.example.position.service;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
+import com.example.position.alert.AlertEvaluateService;
 import com.example.position.config.IngestProperties;
 import com.example.position.dto.DeviceLocationPoint;
 import com.example.position.dto.MqttLocationPayload;
@@ -61,6 +62,7 @@ public class DeviceLocationService {
     private final DeviceMapper deviceMapper;
     private final TdengineTrackService tdengineTrackService;
     private final PositionPushService positionPushService;
+    private final AlertEvaluateService alertEvaluateService;
     private final StringRedisTemplate stringRedisTemplate;
     private final ConfigService configService;
     private final IngestProperties ingestProperties;
@@ -252,6 +254,12 @@ public class DeviceLocationService {
             positionPushService.publish(device, latest);
         } catch (Exception e) {
             log.warn("广播设备实时位置失败 deviceNo={}: {}", device.getDeviceNo(), e.getMessage());
+        }
+        // 告警评估（超速/低电量）：命中写告警记录、恢复回填恢复时间；失败不影响落库
+        try {
+            alertEvaluateService.evaluate(device, latest);
+        } catch (Exception e) {
+            log.warn("告警评估失败 deviceNo={}: {}", device.getDeviceNo(), e.getMessage());
         }
         log.info("设备位置落库完成 deviceNo={}, points={}, latestTs={}, lng={}, lat={}, tdengine={}, mysqlSnapshot={}, redis={}",
                 device.getDeviceNo(), points.size(), latest.getTsMillis(),
