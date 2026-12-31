@@ -7,6 +7,7 @@ import com.example.position.dto.DeviceReportQuery;
 import com.example.position.dto.DeviceReportRequest;
 import com.example.position.security.DataScopeHelper;
 import com.example.position.service.DeviceReportService;
+import com.example.position.vo.DeviceReportPointVO;
 import com.example.position.vo.DeviceReportVO;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -43,5 +44,14 @@ public class DeviceReportController {
     public Result<PageResult<DeviceReportVO>> pageReports(DeviceReportQuery query,
                                                           HttpServletRequest httpRequest) {
         return Result.ok(reportService.pageReports(query, dataScopeHelper.requireScope(httpRequest)));
+    }
+
+    /** 分页查询上报点位（TDengine 轨迹库，包含 MQTT 与手动模拟上报的全部点位） */
+    @GetMapping("/points")
+    @RequirePerm("report:view")
+    public Result<PageResult<DeviceReportPointVO>> pagePoints(DeviceReportQuery query,
+                                                              HttpServletRequest httpRequest) {
+        return Result.ok(reportService.pageReportPoints(query,
+                dataScopeHelper.requireScope(httpRequest)));
     }
 }

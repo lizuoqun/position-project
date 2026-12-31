@@ -205,6 +205,7 @@ CREATE TABLE `sys_login_log` (
   `event_type` TINYINT      NOT NULL DEFAULT 1 COMMENT '事件: 1登录 2登出 3被顶下线',
   `status`     TINYINT      DEFAULT NULL COMMENT '结果: 1成功 0失败',
   `msg`        VARCHAR(255) DEFAULT NULL COMMENT '提示信息/被踢原因',
+  `cost_ms`    INT          DEFAULT NULL COMMENT '登录接口耗时(毫秒)',
   `deleted`    TINYINT      NOT NULL DEFAULT 0 COMMENT '逻辑删除: 0否 1是',
   `login_time` DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '事件时间',
   PRIMARY KEY (`id`),

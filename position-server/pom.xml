@@ -66,6 +66,12 @@
             <groupId>org.springframework.kafka</groupId>
             <artifactId>spring-kafka</artifactId>
         </dependency>
+        <!-- MQTT 客户端（后端订阅 EMQX 上报主题并桥接至 Kafka） -->
+        <dependency>
+            <groupId>org.eclipse.paho</groupId>
+            <artifactId>org.eclipse.paho.client.mqttv3</artifactId>
+            <version>1.2.5</version>
+        </dependency>
         <!-- MinIO -->
         <dependency>
             <groupId>io.minio</groupId>

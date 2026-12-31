@@ -58,13 +58,14 @@ public class AuthService {
      * 登录成功会原子递增 session_version，旧令牌因版本不一致失效，实现新登录踢掉旧登录</p>
      */
     public LoginVO login(LoginRequest request, String ip, String userAgent) {
+        long startNanos = System.nanoTime();
         String username = request.getUsername().trim();
 
         // 图形验证码先于密码校验，挡住批量撞库并避免无谓的 BCrypt 计算
         try {
             captchaService.verify(request.getCaptchaId(), request.getCaptchaCode());
         } catch (BusinessException e) {
-            saveLoginLog(null, username, ip, userAgent, EVENT_LOGIN, 0, e.getMessage());
+            saveLoginLog(null, username, ip, userAgent, EVENT_LOGIN, 0, e.getMessage(), elapsedMs(startNanos));
             throw e;
         }
 
@@ -72,12 +73,12 @@ public class AuthService {
                 new LambdaQueryWrapper<SysUser>().eq(SysUser::getUsername, username));
 
         if (user == null || !BCrypt.checkpw(request.getPassword(), user.getPasswordHash())) {
-            saveLoginLog(user == null ? null : user.getId(), username, ip, userAgent, EVENT_LOGIN, 0, "账号或密码错误");
+            saveLoginLog(user == null ? null : user.getId(), username, ip, userAgent, EVENT_LOGIN, 0, "账号或密码错误", elapsedMs(startNanos));
             throw new BusinessException(400, "账号或密码错误");
         }
 
         if (user.getStatus() == null || user.getStatus() != 1) {
-            saveLoginLog(user.getId(), username, ip, userAgent, EVENT_LOGIN, 0, "账号已被禁用");
+            saveLoginLog(user.getId(), username, ip, userAgent, EVENT_LOGIN, 0, "账号已被禁用", elapsedMs(startNanos));
             throw new BusinessException(403, "账号已被禁用，请联系管理员");
         }
 
@@ -93,7 +94,7 @@ public class AuthService {
         int newSessionVersion = latest.getSessionVersion() == null ? 0 : latest.getSessionVersion();
 
         String token = jwtUtil.createToken(user.getId(), user.getUsername(), newSessionVersion);
-        saveLoginLog(user.getId(), username, ip, userAgent, EVENT_LOGIN, 1, "登录成功");
+        saveLoginLog(user.getId(), username, ip, userAgent, EVENT_LOGIN, 1, "登录成功", elapsedMs(startNanos));
 
         return LoginVO.builder()
                 .token(token)
@@ -156,7 +157,7 @@ public class AuthService {
                 .eq(SysUser::getSessionVersion, dbVersion)
                 .setSql("session_version = session_version + 1"));
         if (updated > 0) {
-            saveLoginLog(userId, user.getUsername(), ip, userAgent, EVENT_LOGOUT, 1, "退出登录");
+            saveLoginLog(userId, user.getUsername(), ip, userAgent, EVENT_LOGOUT, 1, "退出登录", null);
         }
     }
 
@@ -214,8 +215,11 @@ public class AuthService {
 
     /**
      * 记录登录日志；日志写入失败不影响主流程
+     *
+     * @param costMs 登录接口耗时(毫秒)，非登录事件传 null
      */
-    private void saveLoginLog(Long userId, String username, String ip, String userAgent, int eventType, int status, String msg) {
+    private void saveLoginLog(Long userId, String username, String ip, String userAgent,
+                              int eventType, int status, String msg, Integer costMs) {
         try {
             SysLoginLog loginLog = new SysLoginLog();
             loginLog.setUserId(userId);
@@ -225,11 +229,17 @@ public class AuthService {
             loginLog.setEventType(eventType);
             loginLog.setStatus(status);
             loginLog.setMsg(msg);
+            loginLog.setCostMs(costMs);
             loginLog.setLoginTime(LocalDateTime.now());
             loginLogMapper.insert(loginLog);
         } catch (Exception e) {
             log.warn("记录登录日志失败: {}", e.getMessage());
         }
+    }
+
+    /** 计算从 startNanos 到当前的耗时(毫秒) */
+    private int elapsedMs(long startNanos) {
+        return (int) Math.max(0, (System.nanoTime() - startNanos) / 1_000_000L);
     }
 
     private String truncate(String value, int maxLength) {

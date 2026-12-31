@@ -93,6 +93,11 @@
               </el-tag>
             </template>
           </el-table-column>
+          <el-table-column label="接口耗时" width="110" align="right">
+            <template #default="{ row }">
+              <span class="text-[#334155] tabular-nums">{{ formatCost(row.costMs) }}</span>
+            </template>
+          </el-table-column>
           <el-table-column prop="ip" label="IP 地址" width="150" show-overflow-tooltip />
           <el-table-column prop="msg" label="提示信息" width="180" show-overflow-tooltip />
           <el-table-column
@@ -130,6 +135,7 @@ const { query, dateRange, pageNum, pageSize, total, list, loading } = storeToRef
 const {
   eventOptions,
   formatTime,
+  formatCost,
   eventLabel,
   eventTagType,
   statusLabel,

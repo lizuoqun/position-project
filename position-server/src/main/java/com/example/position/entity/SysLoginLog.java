@@ -34,6 +34,9 @@ public class SysLoginLog {
 
     private String msg;
 
+    /** 登录接口耗时(毫秒)，仅登录事件记录 */
+    private Integer costMs;
+
     private LocalDateTime loginTime;
 
     @TableLogic

@@ -43,6 +43,7 @@ import type {
   LoginForm,
   LoginResponse,
   DeviceReport,
+  DeviceReportPoint,
   DeviceReportQuery,
   DeviceReportSubmitData,
   DeviceTrackPoint,
@@ -82,7 +83,12 @@ export const deviceReportApi = {
   submit: (data: DeviceReportSubmitData) => request.post('/device-report', data),
   /** 分页查询上报记录 */
   page: (params: DeviceReportQuery) =>
-    request.get('/device-report', { params }) as unknown as Promise<PageResult<DeviceReport>>
+    request.get('/device-report', { params }) as unknown as Promise<PageResult<DeviceReport>>,
+  /** 分页查询上报点位（TDengine 轨迹库，含 MQTT 与手动模拟上报） */
+  pagePoints: (params: DeviceReportQuery) =>
+    request.get('/device-report/points', { params }) as unknown as Promise<
+      PageResult<DeviceReportPoint>
+    >
 }
 
 /** 设备管理 */

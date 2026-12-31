@@ -29,5 +29,12 @@ dist-ssr/
 target/
 *.class
 
+# ===== Python =====
+__pycache__/
+*.py[cod]
+
+# ===== 独立 MQTT 模拟器本地配置(含设备 token / broker 密码, 不提交) =====
+position-simulator/config.json
+
 # ===== 运行时上传目录 =====
 uploads/

@@ -12,6 +12,8 @@ export interface LoginLog {
   /** 结果: 1成功 0失败 */
   status?: number
   msg?: string
+  /** 登录接口耗时(毫秒)，仅登录事件有值 */
+  costMs?: number
   loginTime?: string
 }
 

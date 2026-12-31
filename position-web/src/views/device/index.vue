@@ -134,12 +134,16 @@
           <el-table-column prop="createdAt" label="创建时间" width="160" align="center" />
           <el-table-column label="操作" width="220" fixed="right" align="center">
             <template #default="{ row }">
-              <el-button link type="primary" @click="openDialog(row)">编辑</el-button>
-              <el-button v-if="userStore.isAdmin" link type="primary" @click="openUsersDialog(row)"
+              <el-button link type="primary" @click="openDialog(row as Device)">编辑</el-button>
+              <el-button
+                v-if="userStore.isAdmin"
+                link
+                type="primary"
+                @click="openUsersDialog(row as Device)"
                 >授权</el-button
               >
-              <el-button link type="warning" @click="openResetToken(row)">令牌</el-button>
-              <el-button link type="danger" @click="openDelete(row)">删除</el-button>
+              <el-button link type="warning" @click="openResetToken(row as Device)">令牌</el-button>
+              <el-button link type="danger" @click="openDelete(row as Device)">删除</el-button>
             </template>
           </el-table-column>
         </el-table>
@@ -229,7 +233,10 @@ const {
   loading,
   pageNum,
   pageSize,
-  total
+  total,
+  tokenDialogVisible,
+  tokenTarget,
+  tokenValue
 } = storeToRefs(store)
 const {
   STATUS_OPTIONS,
@@ -249,8 +256,8 @@ const exportExcel = async () => {
   exporting.value = true
   try {
     const blob = await deviceApi.exportExcel({
-      keyword: query.keyword?.trim() || undefined,
-      status: query.status ?? undefined,
+      keyword: query.value.keyword?.trim() || undefined,
+      status: query.value.status ?? undefined,
       groupId: activeGroupId.value
     })
     const now = new Date()
@@ -303,10 +310,6 @@ const openUsersDialog = (row: Device) => {
 }
 
 // ---------- MQTT 令牌 ----------
-const tokenDialogVisible = ref(false)
-const tokenTarget = ref<Device | null>(null)
-const tokenValue = ref('')
-
 onMounted(() => {
   // 普通用户无用户列表权限，仅管理员拉取全部用户供选择/授权
   if (userStore.isAdmin) store.fetchUsers()

@@ -126,7 +126,24 @@ services:
       - kafka_data:/var/lib/kafka/data
 
   # ----------------------------------------------------------
-  # EMQX —— MQTT Broker (设备接入 + 桥接到 Kafka)
+  # Kafka 初始化 —— 创建位置上报主题
+  #   device-location: 3 分区, 消息 Key 为 deviceNo(同设备有序), 由后端 MQTT 桥接写入、批量消费入库
+  # ----------------------------------------------------------
+  kafka-init:
+    image: apache/kafka:3.7.0
+    container_name: pos-kafka-init
+    depends_on:
+      - kafka
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        until /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:29092 --create --if-not-exists --topic device-location --partitions 3 --replication-factor 1; do sleep 2; done
+        echo "Kafka topic device-location initialized."
+    restart: "no"
+
+  # ----------------------------------------------------------
+  # EMQX —— MQTT Broker (设备接入)
   #   1883: MQTT  18083: 管理控制台(admin/public)
   # ----------------------------------------------------------
   emqx:

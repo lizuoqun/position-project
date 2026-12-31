@@ -18,7 +18,8 @@ position-project/
 │   ├── docker-compose.yml            # 基础设施一键部署
 │   └── application.yml               # Spring Boot 配置样例
 ├── position-web/                     # 前端（Vue3 + Vite + Leaflet + 天地图）
-└── position-server/                  # 后端（Spring Boot 3.x + Java 21）
+├── position-server/                  # 后端（Spring Boot 3.x + Java 21）
+└── position-simulator/               # 独立 MQTT 模拟器（Python + paho-mqtt）
 ```
 
 ## 已定技术方案
@@ -48,6 +49,7 @@ position-project/
 - 操作日志：`@OperLog` 注解 + `OperLogAspect` AOP 切面，43 处 Controller 写操作自动记录到 `sys_oper_log`（敏感参数脱敏、记录耗时与成功/失败异常信息）
 - 系统参数配置：`sys_config` 表（配置键/配置值/值类型/分组/内置标识/状态）支持动态调整刷新间隔、登录失败锁定次数等内部参数；`GET/POST/PUT/DELETE /api/config` 管理端增删改查（仅超管，写操作记录操作日志），`GET /api/config/value/{configKey}` 登录用户按配置键读取启用值；内置配置键不可改、不可删，用户新增配置删除为逻辑删除；`ConfigService.getString/getInt/getBoolean` 供业务代码按配置键读取（本地缓存，写入即失效）；前端「系统管理 → 配置管理」页面
 - 数据层：全库 18 张 MySQL 业务表统一使用 `deleted` 字段（0 正常 / 1 已删除）做逻辑删除，实体均标注 `@TableLogic`；关联表（`user_device`、`sys_user_role`、`sys_role_permission`）解绑为逻辑删除、重新绑定通过 `ON DUPLICATE KEY` 复用原记录；唯一索引字段（账号、手机号、设备编号、角色标识、字典类型/值、配置键）查重包含已删除记录；原生子查询统一补充 `deleted = 0`；旧库可执行 `sql/03_mysql_logical_delete.sql` 补列、`sql/04_mysql_sys_config.sql` 补配置表
+- 位置接入（M2）：由于当前部署的 **EMQX 5.5.1 开源版不含 Kafka 数据集成**（Kafka 桥接为企业版能力），由后端内置 Paho 客户端（`MqttIngestBridge`，订阅配置 `mqtt.*` 的 `device/+/location`，QoS 1，断线 5 秒重试）把报文按 `deviceNo` 作为 Key 转发到 Kafka 主题 `device-location`；`DeviceLocationListener`（批量监听、手动立即提交）调用 `DeviceLocationService` 完成 JSON 解析与校验（设备存在且未删除、未停用、`token` 与 `device.mqtt_token` 一致、仅 WGS84、经纬度/速度/方向/电量范围、上报时间超前 5 分钟/滞后 24 小时拦截），校验通过后批量写 TDengine 轨迹（`t_device_{id}`）、`device:latest:{deviceNo}` Hash 与 `device:online:{deviceNo}`（TTL 读取 `sys_config.device.offline-timeout-seconds`）、条件更新 MySQL 设备快照（乱序旧点只写轨迹不覆盖最新位置）；高频位置不写 `device_report`。Kafka 主题 `device-location`（3 分区）由 `deploy/docker-compose.yml` 的 `kafka-init` 自动创建
 
 **前端（`position-web`）**
 
@@ -56,7 +58,13 @@ position-project/
 - 静态资源：`SvgIcon` 图标组件（SVG 按需加载）
 - 说明：页面多为骨架/占位实现，数据交互与安全拦截将随后端模块推进逐步接入。
 
-> 尚未落地的模块（MQTT→Kafka 消费链路、SSE 实时推送、告警检测引擎、数据大屏等）以规划方案为准，一期按链路顺序逐步补齐。
+**独立 MQTT 模拟器（`position-simulator`）与 M2 消费链路**
+
+- Python + paho-mqtt 独立进程，按 JSON 配置为每台模拟设备建立独立 MQTT 客户端，向 `device/{deviceNo}/location` 发布 WGS84 定位报文（`deviceNo/token/lng/lat/coordType/altitude/speed/direction/accuracy/battery/timestamp(ms)`）
+- 支持 `route`（沿预设折线巡航）/ `random`（随机游走）运动模式与 `constant / variable / stop` 速度模式；多设备独立线程与相位、断线自动重连、周期统计日志、`Ctrl+C` / `--duration` 优雅退出；`tools/subscribe.py` 可用于订阅验证
+- **M2 平台消费链路已接通**：模拟器 → EMQX → 后端 `MqttIngestBridge` → Kafka `device-location`（Key=deviceNo，3 分区）→ `DeviceLocationListener` 批量消费 → Token/设备/坐标/时间校验 → TDengine 轨迹 + Redis `device:latest`/`device:online` + MySQL 设备快照；配置中的 `token` 必须与设备管理里的 `mqtt_token` 一致，否则报文被丢弃
+
+> 尚未落地的模块（SSE 实时推送、告警检测引擎、数据大屏真实数据、统计报表等）以规划方案为准，一期按链路顺序逐步补齐；设备位置上报链路（模拟器 → EMQX → Kafka → 消费入库）已打通。
 
 ## 启动方式
 
@@ -124,6 +132,23 @@ npm run format        # Prettier 格式化（format:check 检查）
 ```
 
 > 首次 `dev`/`build` 会自动生成 `src/auto-imports.d.ts` 与 `.eslintrc-auto-import.json`（自动导入的类型/全局声明），已纳入工程，无需手动维护。
+
+### 4. 启动独立 MQTT 模拟器（可选）
+
+需先启动基础设施（EMQX 1883、Kafka 9092、MySQL、Redis、TDengine）与后端服务。在设备管理中创建设备并记录 `device_no` 与 `mqtt_token`，填入模拟器配置的 `devices[].device_no/token`：
+
+```bash
+cd position-simulator
+pip install -r requirements.txt
+# config.json 已按 config.example.json 生成（已 gitignore），按需修改 broker、设备编号、token
+python main.py --config config.json
+# 另开一个终端订阅验证报文
+python tools/subscribe.py --count 5 --timeout 20
+```
+
+常用参数：`--count 2`（前 N 台设备）、`--interval 1`（上报间隔秒）、`--duration 30`（运行时长秒，0 为持续）、`--mode route|random`、`--speed-mode constant|variable|stop`。配置字段、报文格式与验证步骤详见 `position-simulator/README.md`。
+
+后端运行后，模拟器报文经 EMQX → 后端 MQTT 桥接 → Kafka `device-location` → Kafka 消费校验入库：TDengine 可按设备查询轨迹回放，Redis 写入 `device:latest:{deviceNo}` 与 `device:online:{deviceNo}`，设备列表的快照（最后经纬度/上报时间/在线状态）随之刷新；非法 Token、停用/已删除设备、越界坐标、时间超前/过期等报文会被丢弃（后端日志记录原因），且高频位置不写入 `device_report`。
 
 ## 默认账号
 

@@ -50,10 +50,19 @@ spring:
           min-idle: ${REDIS_POOL_MIN_IDLE:2}
 
   # ------------------------------
-  # Kafka 消费者(位置上报消费)
+  # Kafka（位置上报：MQTT 桥接写入 → 批量消费入库）
   # ------------------------------
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      acks: ${KAFKA_PRODUCER_ACKS:1}
+      retries: 3
+      properties:
+        max.block.ms: 5000        # Kafka 不可用时快速失败，避免阻塞 MQTT 回调线程
+        request.timeout.ms: 10000
+        delivery.timeout.ms: 15000
     consumer:
       group-id: ${KAFKA_CONSUMER_GROUP:position-consumer-group}
       auto-offset-reset: latest
@@ -64,6 +73,7 @@ spring:
     listener:
       ack-mode: manual_immediate
       type: batch                 # 批量监听
+      missing-topics-fatal: false # 主题暂未创建时不阻断应用启动
 
   # ------------------------------
   # 文件上传大小限制
@@ -117,17 +127,30 @@ minio:
 
 # ------------------------------
 # MQTT (设备上报, 通过 EMQX)
-#   说明: 设备侧经 EMQX 桥接写入 Kafka, 后端主要消费 Kafka;
-#         此处配置用于后端主动下发指令或订阅调试(可选)
+#   说明: 当前 EMQX 5.5 开源版不含 Kafka 数据集成, 后端通过 Paho 客户端订阅上报主题,
+#         解析 deviceNo 后转发到 Kafka (ingest.kafka-topic), 再由 Kafka 批量消费入库
 # ------------------------------
 mqtt:
   broker-url: ${MQTT_BROKER_URL:tcp://localhost:1883}
   client-id: ${MQTT_CLIENT_ID:position-server-${server.port:8080}}
   username: ${MQTT_USERNAME:server}
   password: ${MQTT_PASSWORD:mqtt123456}
+  qos: ${MQTT_QOS:1}                                    # 订阅 QoS
+  keep-alive-seconds: ${MQTT_KEEP_ALIVE_SECONDS:30}     # 心跳间隔(秒)
+  connection-timeout-seconds: ${MQTT_CONNECTION_TIMEOUT_SECONDS:10}
   # 上报主题: device/{deviceNo}/location
   topic:
     report: ${MQTT_TOPIC_REPORT:device/+/location}
+
+# ------------------------------
+# 位置数据接入（MQTT→Kafka 桥接 + Kafka 消费入库）
+# ------------------------------
+ingest:
+  kafka-topic: ${INGEST_KAFKA_TOPIC:device-location}              # 桥接写入/消费读取的 Kafka 主题
+  bridge-enabled: ${INGEST_MQTT_BRIDGE_ENABLED:true}              # 是否启用 MQTT 订阅桥接
+  consumer-enabled: ${INGEST_KAFKA_CONSUMER_ENABLED:true}         # 是否启动 Kafka 位置消费监听
+  max-future-minutes: ${INGEST_MAX_FUTURE_MINUTES:5}              # 上报时间最大超前分钟数
+  max-past-hours: ${INGEST_MAX_PAST_HOURS:24}                     # 上报时间最大滞后小时数
 
 # ------------------------------
 # TDengine 时序库 (RESTful 方式, JDBC 驱动)

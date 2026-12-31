@@ -169,6 +169,22 @@ export const useDeviceStore = defineStore('device', () => {
     }
   }
 
+  // ---------- MQTT 令牌 ----------
+  const tokenDialogVisible = ref(false)
+  const tokenTarget = ref<Device | null>(null)
+  const tokenValue = ref('')
+
+  const resetToken = async (row: Device) => {
+    try {
+      tokenValue.value = await deviceApi.resetToken(row.id)
+      tokenTarget.value = row
+      tokenDialogVisible.value = true
+      ElMessage.success('令牌已重置')
+    } catch {
+      // 业务错误已由请求拦截器提示
+    }
+  }
+
   return {
     STATUS_OPTIONS,
     statusOption,
@@ -194,6 +210,10 @@ export const useDeviceStore = defineStore('device', () => {
     selectGroup,
     groupClick,
     remove,
-    deleteGroup
+    deleteGroup,
+    tokenDialogVisible,
+    tokenTarget,
+    tokenValue,
+    resetToken
   }
 })

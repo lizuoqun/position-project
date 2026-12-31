@@ -30,6 +30,25 @@ export interface DeviceReportQuery {
   pageSize?: number
 }
 
+/** 上报点位记录（来自 TDengine 轨迹库） */
+export interface DeviceReportPoint {
+  deviceNo: string
+  deviceName?: string
+  lng: number
+  lat: number
+  /** 海拔（米） */
+  altitude?: number
+  /** 速度（km/h） */
+  speed?: number
+  /** 方向角（0-359 度） */
+  direction?: number
+  /** 定位精度（米） */
+  accuracy?: number
+  /** 电量（0-100） */
+  battery?: number
+  reportTime: string
+}
+
 /** 模拟位置上报提交数据 */
 export interface DeviceReportSubmitData {
   deviceId: number

@@ -1,8 +1,10 @@
 package com.example.position.service;
 
 import com.example.position.common.BusinessException;
+import com.example.position.dto.DeviceLocationPoint;
 import com.example.position.entity.Device;
 import com.example.position.entity.DeviceReport;
+import com.example.position.vo.DeviceReportPointVO;
 import com.example.position.vo.DeviceTrackPointVO;
 import com.example.position.config.TdengineProperties;
 import lombok.RequiredArgsConstructor;
@@ -20,6 +22,7 @@ import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Properties;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.regex.Pattern;
 
 /**
@@ -42,6 +45,8 @@ public class TdengineTrackService {
 
     /** 库/超级表是否已初始化 */
     private volatile boolean schemaReady = false;
+    /** 累计批量写入成功的轨迹点数（用于运行日志观测） */
+    private final AtomicLong totalWrittenPoints = new AtomicLong();
 
     /**
      * 追加一条轨迹点（best-effort，异常在内部消化）
@@ -75,6 +80,55 @@ public class TdengineTrackService {
         } catch (Exception e) {
             log.error("写入 TDengine 轨迹失败 deviceId={}, deviceNo={}, reportTime={}: {}",
                     device.getId(), device.getDeviceNo(), report.getReportTime(), e.getMessage());
+        }
+    }
+
+    /**
+     * 批量追加轨迹点（MQTT→Kafka 消费链路使用，best-effort，异常在内部消化）。
+     * 单条 SQL 最多拼接 200 行，避免语句过长。
+     *
+     * @return true 表示全部写入成功，false 表示写入失败（仅记录日志，不抛出）
+     */
+    public boolean appendPoints(Device device, List<DeviceLocationPoint> points) {
+        if (device == null || device.getId() == null || points == null || points.isEmpty()) {
+            return false;
+        }
+        int batchSize = 200;
+        try {
+            ensureSchema();
+            String db = database();
+            String table = childTable(device.getId());
+            long userId = device.getOwnerId() == null ? 0L : device.getOwnerId();
+            String head = "INSERT INTO `" + db + "`.`" + table + "`"
+                    + " USING `" + db + "`.`device_track` TAGS (" + literal(device.getDeviceNo()) + ", " + userId + ")"
+                    + " VALUES ";
+            for (int from = 0; from < points.size(); from += batchSize) {
+                int to = Math.min(from + batchSize, points.size());
+                StringBuilder sql = new StringBuilder(head);
+                for (int i = from; i < to; i++) {
+                    if (i > from) {
+                        sql.append(", ");
+                    }
+                    DeviceLocationPoint p = points.get(i);
+                    sql.append("(").append(p.getTsMillis()).append(", ")
+                            .append(num(p.getLng())).append(", ")
+                            .append(num(p.getLat())).append(", ")
+                            .append(num(p.getSpeed())).append(", ")
+                            .append(p.getDirection() == null ? "NULL" : p.getDirection()).append(", ")
+                            .append(num(p.getAltitude())).append(", ")
+                            .append(num(p.getAccuracy())).append(", ")
+                            .append(p.getBattery() == null ? "NULL" : p.getBattery()).append(")");
+                }
+                execute(properties.getUrl(), sql.toString());
+            }
+            log.info("TDengine 轨迹批量写入成功 deviceId={}, deviceNo={}, table={}, points={}, 累计写入点数={}",
+                    device.getId(), device.getDeviceNo(), table, points.size(),
+                    totalWrittenPoints.addAndGet(points.size()));
+            return true;
+        } catch (Exception e) {
+            log.error("批量写入 TDengine 轨迹失败 deviceId={}, deviceNo={}, points={}: {}",
+                    device.getId(), device.getDeviceNo(), points.size(), e.getMessage());
+            return false;
         }
     }
 
@@ -128,6 +182,105 @@ public class TdengineTrackService {
                     deviceId, startTime, endTime, e.getMessage());
             throw new BusinessException("查询轨迹失败：" + e.getMessage());
         }
+    }
+
+    /**
+     * 统计 TDengine 轨迹库中的点位总数。
+     *
+     * @param scopeDeviceNos 数据范围限制的设备编号集合；null 表示不限制（管理员）
+     * @param keyword        设备编号模糊关键字，可为空
+     */
+    public long countPoints(List<String> scopeDeviceNos, String keyword,
+                            LocalDateTime startTime, LocalDateTime endTime) {
+        try {
+            ensureSchema();
+            String sql = "SELECT COUNT(*) FROM `" + database() + "`.`device_track`"
+                    + buildPointWhere(scopeDeviceNos, keyword, startTime, endTime);
+            try (Connection conn = openConnection(properties.getUrl());
+                 Statement stmt = conn.createStatement();
+                 ResultSet rs = stmt.executeQuery(sql)) {
+                return rs.next() ? rs.getLong(1) : 0L;
+            }
+        } catch (Exception e) {
+            log.error("统计 TDengine 上报点位失败 keyword={}: {}", keyword, e.getMessage());
+            throw new BusinessException("查询上报点位失败：" + e.getMessage());
+        }
+    }
+
+    /**
+     * 分页查询 TDengine 轨迹库中的点位（按上报时间倒序）。
+     *
+     * @param scopeDeviceNos 数据范围限制的设备编号集合；null 表示不限制（管理员）
+     * @param keyword        设备编号模糊关键字，可为空
+     */
+    public List<DeviceReportPointVO> queryPointPage(List<String> scopeDeviceNos, String keyword,
+                                                    LocalDateTime startTime, LocalDateTime endTime,
+                                                    long offset, long limit) {
+        try {
+            ensureSchema();
+            String sql = "SELECT ts, lng, lat, speed, direction, altitude, accuracy, battery, device_no FROM `"
+                    + database() + "`.`device_track`"
+                    + buildPointWhere(scopeDeviceNos, keyword, startTime, endTime)
+                    + " ORDER BY ts DESC LIMIT " + limit + " OFFSET " + offset;
+            List<DeviceReportPointVO> points = new ArrayList<>();
+            try (Connection conn = openConnection(properties.getUrl());
+                 Statement stmt = conn.createStatement();
+                 ResultSet rs = stmt.executeQuery(sql)) {
+                while (rs.next()) {
+                    DeviceReportPointVO point = new DeviceReportPointVO();
+                    point.setDeviceNo(rs.getString("device_no"));
+                    point.setLng(rs.getBigDecimal("lng"));
+                    point.setLat(rs.getBigDecimal("lat"));
+                    point.setSpeed(rs.getBigDecimal("speed"));
+                    int direction = rs.getInt("direction");
+                    point.setDirection(rs.wasNull() ? null : direction);
+                    point.setAltitude(rs.getBigDecimal("altitude"));
+                    point.setAccuracy(rs.getBigDecimal("accuracy"));
+                    int battery = rs.getInt("battery");
+                    point.setBattery(rs.wasNull() ? null : battery);
+                    point.setReportTime(rs.getTimestamp("ts") == null
+                            ? null : rs.getTimestamp("ts").toLocalDateTime());
+                    points.add(point);
+                }
+            }
+            return points;
+        } catch (Exception e) {
+            log.error("查询 TDengine 上报点位失败 keyword={}: {}", keyword, e.getMessage());
+            throw new BusinessException("查询上报点位失败：" + e.getMessage());
+        }
+    }
+
+    private String buildPointWhere(List<String> scopeDeviceNos, String keyword,
+                                   LocalDateTime startTime, LocalDateTime endTime) {
+        StringBuilder where = new StringBuilder(" WHERE 1=1");
+        if (startTime != null) {
+            where.append(" AND ts >= ").append(toMillis(startTime));
+        }
+        if (endTime != null) {
+            where.append(" AND ts <= ").append(toMillis(endTime));
+        }
+        if (scopeDeviceNos != null) {
+            if (scopeDeviceNos.isEmpty()) {
+                where.append(" AND 1=0");
+            } else {
+                where.append(" AND device_no IN (");
+                for (int i = 0; i < scopeDeviceNos.size(); i++) {
+                    if (i > 0) {
+                        where.append(", ");
+                    }
+                    where.append(literal(scopeDeviceNos.get(i)));
+                }
+                where.append(")");
+            }
+        }
+        if (StringUtils.hasText(keyword)) {
+            where.append(" AND device_no LIKE ").append(literal("%" + keyword.trim() + "%"));
+        }
+        return where.toString();
+    }
+
+    private long toMillis(LocalDateTime time) {
+        return time.atZone(BUSINESS_ZONE).toInstant().toEpochMilli();
     }
 
     private boolean tableExists(String db, String table) throws Exception {

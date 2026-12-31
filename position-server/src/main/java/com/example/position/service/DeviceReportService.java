@@ -12,6 +12,7 @@ import com.example.position.entity.DeviceReport;
 import com.example.position.mapper.DeviceMapper;
 import com.example.position.mapper.DeviceReportMapper;
 import com.example.position.security.DataScope;
+import com.example.position.vo.DeviceReportPointVO;
 import com.example.position.vo.DeviceReportVO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -129,6 +130,67 @@ public class DeviceReportService {
                 page.getTotal(),
                 page.getCurrent(),
                 page.getSize());
+    }
+
+    /**
+     * 分页查询上报点位（数据源：TDengine 轨迹库，包含 MQTT 与手动模拟上报的全部点位）。
+     * 管理员查看全部设备，普通用户仅查看已绑定到本人的设备。
+     */
+    public PageResult<DeviceReportPointVO> pageReportPoints(DeviceReportQuery query, DataScope scope) {
+        long pageNum = Math.max(query.getPageNum(), 1);
+        long pageSize = normalizePageSize(query.getPageSize());
+        String keyword = query.getKeyword() == null ? null : query.getKeyword().trim();
+
+        List<Device> scopedDevices = null;
+        List<String> scopeDeviceNos = null;
+        if (scope != null && !scope.admin()) {
+            scopedDevices = deviceMapper.selectList(new LambdaQueryWrapper<Device>()
+                    .select(Device::getId, Device::getDeviceNo, Device::getDeviceName)
+                    .inSql(Device::getId,
+                            "SELECT device_id FROM user_device WHERE user_id = "
+                                    + scope.userId() + " AND deleted = 0"));
+            scopeDeviceNos = scopedDevices.stream()
+                    .map(Device::getDeviceNo)
+                    .filter(StringUtils::hasText)
+                    .toList();
+            if (scopeDeviceNos.isEmpty()) {
+                return new PageResult<>(List.of(), 0L, pageNum, pageSize);
+            }
+        }
+
+        long total = tdengineTrackService.countPoints(
+                scopeDeviceNos, keyword, query.getStartTime(), query.getEndTime());
+        long offset = (pageNum - 1) * pageSize;
+        if (total == 0 || offset >= total) {
+            return new PageResult<>(List.of(), total, pageNum, pageSize);
+        }
+
+        List<DeviceReportPointVO> records = tdengineTrackService.queryPointPage(
+                scopeDeviceNos, keyword, query.getStartTime(), query.getEndTime(), offset, pageSize);
+        if (!records.isEmpty()) {
+            Set<String> deviceNos = records.stream()
+                    .map(DeviceReportPointVO::getDeviceNo)
+                    .filter(StringUtils::hasText)
+                    .collect(Collectors.toSet());
+            Map<String, String> names = loadDeviceNames(scopedDevices, deviceNos);
+            records.forEach(point -> point.setDeviceName(
+                    names.get(point.getDeviceNo())));
+        }
+        return new PageResult<>(records, total, pageNum, pageSize);
+    }
+
+    private Map<String, String> loadDeviceNames(List<Device> scopedDevices, Set<String> deviceNos) {
+        if (deviceNos.isEmpty()) {
+            return Map.of();
+        }
+        List<Device> devices = scopedDevices != null
+                ? scopedDevices.stream().filter(d -> deviceNos.contains(d.getDeviceNo())).toList()
+                : deviceMapper.selectList(new LambdaQueryWrapper<Device>()
+                .select(Device::getDeviceNo, Device::getDeviceName)
+                .in(Device::getDeviceNo, deviceNos));
+        return devices.stream()
+                .filter(d -> d.getDeviceName() != null)
+                .collect(Collectors.toMap(Device::getDeviceNo, Device::getDeviceName, (a, b) -> a));
     }
 
     private DeviceReportVO toVO(DeviceReport report, String deviceName) {

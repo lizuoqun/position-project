@@ -38,6 +38,8 @@ export const useLoginLogStore = defineStore('loginLog', () => {
 
   const formatTime = (value?: string) => (value ? dayjs(value).format('YYYY-MM-DD HH:mm:ss') : '-')
 
+  const formatCost = (costMs?: number) => (costMs != null ? `${costMs} ms` : '-')
+
   const eventLabel = (type?: number) => (type != null && eventMap[type]?.label) || '-'
 
   const eventTagType = (type?: number): TagType => (type != null && eventMap[type]?.type) || 'info'
@@ -114,6 +116,7 @@ export const useLoginLogStore = defineStore('loginLog', () => {
     list,
     loading,
     formatTime,
+    formatCost,
     eventLabel,
     eventTagType,
     statusLabel,

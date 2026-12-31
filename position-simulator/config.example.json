@@ -1,0 +1,46 @@
+{
+  "broker": {
+    "host": "127.0.0.1",
+    "port": 1883,
+    "username": "",
+    "password": "",
+    "keepalive": 30,
+    "qos": 1,
+    "client_id_prefix": "sim",
+    "tls": false
+  },
+  "topic_template": "device/{deviceNo}/location",
+  "simulation": {
+    "interval_seconds": 2,
+    "duration_seconds": 0,
+    "mode": "route",
+    "speed_mode": "variable",
+    "stop_seconds": 15,
+    "move_seconds": 30,
+    "period_seconds": 40
+  },
+  "devices": [
+    {
+      "device_no": "SIM001",
+      "token": "replace-with-device-mqtt-token",
+      "route": "routes/beijing_demo.json",
+      "speed_kmh": 35
+    },
+    {
+      "device_no": "SIM002",
+      "token": "replace-with-device-mqtt-token",
+      "route": "routes/beijing_demo.json",
+      "speed_kmh": 22
+    },
+    {
+      "device_no": "SIM003",
+      "token": "replace-with-device-mqtt-token",
+      "mode": "random",
+      "start_lng": 116.397428,
+      "start_lat": 39.90923,
+      "heading": 45,
+      "radius_m": 800,
+      "speed_kmh": 30
+    }
+  ]
+}

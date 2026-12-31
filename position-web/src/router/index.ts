@@ -61,6 +61,12 @@ const routes: RouteRecordRaw[] = [
         meta: { title: '模拟上报', icon: 'Promotion' }
       },
       {
+        path: 'report-result',
+        name: 'ReportResult',
+        component: () => import('@/views/report-result/index.vue'),
+        meta: { title: '上报结果管理', icon: 'DataLine' }
+      },
+      {
         path: 'geofence',
         name: 'Geofence',
         component: () => import('@/views/geofence/index.vue'),

@@ -10,6 +10,7 @@ export const menuItems: MenuItem[] = [
   { path: '/track', title: '轨迹回放', icon: 'Route' },
   { path: '/device', title: '设备管理', icon: 'Cpu' },
   { path: '/report', title: '模拟上报', icon: 'Promotion' },
+  { path: '/report-result', title: '上报结果管理', icon: 'DataLine' },
   {
     path: '/fence-alert',
     title: '围栏预警管理',
