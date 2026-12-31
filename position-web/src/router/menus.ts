@@ -7,6 +7,7 @@ import type { MenuItem } from '@/types'
 export const menuItems: MenuItem[] = [
   { path: '/home', title: '首页', icon: 'House' },
   { path: '/monitor', title: '实时监控', icon: 'Location' },
+  { path: '/monitor-single', title: '单设备监控', icon: 'Compass' },
   { path: '/track', title: '轨迹回放', icon: 'Route' },
   { path: '/device', title: '设备管理', icon: 'Cpu' },
   { path: '/report', title: '模拟上报', icon: 'Promotion' },

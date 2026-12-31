@@ -18,7 +18,6 @@ const mapEl = ref<HTMLElement | null>(null)
 let map: LeafletMap | null = null
 const markers = new Map<number, Marker>()
 const markerStatus = new Map<number, number>()
-let fitted = false
 
 const esc = (value: unknown) =>
   String(value ?? '').replace(
@@ -127,13 +126,27 @@ const fit = () => {
   })
 }
 
-/** 首帧快照或首次出现位置时自动定位一次，之后保持用户视角 */
-const fitOnce = () => {
-  if (fitted) return
-  if (!store.devices.some(device => device.hasLocation)) return
-  fitted = true
+/** 位置变化后自动适应：所有设备都已在当前视口内则保持不动，避免每次推送都抖动地图 */
+const autoFit = () => {
+  if (!map) return
+  const located = store.devices.filter(
+    device => device.hasLocation && device.lng != null && device.lat != null
+  )
+  if (!located.length) return
+  const current = map.getBounds()
+  const allVisible = located.every(device =>
+    current.contains([Number(device.lat), Number(device.lng)] as L.LatLngTuple)
+  )
+  if (allVisible) return
   fit()
 }
+
+/** 当前所有有位置设备的经纬度快照，用于判断位置是否真的发生变化 */
+const positionSignature = () =>
+  store.devices
+    .filter(device => device.hasLocation && device.lng != null && device.lat != null)
+    .map(device => `${device.id}:${device.lng},${device.lat}`)
+    .join('|')
 
 const focus = (deviceId: number) => {
   if (!map) return
@@ -146,11 +159,17 @@ const focus = (deviceId: number) => {
   markers.get(deviceId)?.openPopup()
 }
 
+let lastSignature = ''
+
 watch(
   () => store.devices,
   () => {
     renderMarkers()
-    fitOnce()
+    // 仅位置真正变化时才自动适应视口，速度/电量/在线状态等更新只刷新标记与弹窗
+    const signature = positionSignature()
+    if (signature === lastSignature) return
+    lastSignature = signature
+    autoFit()
   },
   { deep: true }
 )
